@@ -20,7 +20,7 @@ public sealed partial class CrystalReportProgramTests {
         var child = Assert.Single(plan.Children);
         var language = Assert.Single(child.Links, link => link.ChildParameter == "Language").Formula!;
         var text = new ReportTextItem(new ReportRectangle(0, 0, 120, 12), [language], 10,
-            conditions: new ReportTextConditions(child.SuppressCondition, null, false, false));
+            conditions: new ReportTextConditions(child.SuppressCondition, null));
         var band = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 16), [text], dataset.Name);
         var section = new ReportSection(200, 150, 5, 5, 5, 5, 16, [band], new ReportPageBands([], [], []));
         var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [dataset], [section],
@@ -39,6 +39,32 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains("Fields!Lines_DeliveryCount.Value", hidden);
         Assert.Contains("Double.IsNaN", hidden);
         Assert.Contains("Double.IsInfinity", hidden);
+    }
+
+    [Fact]
+    public void DataOnlyDetailKeepsTheChildAndChecksTheVisibilityFormulaSlotWithoutExecutingIt() {
+        using var source = LinkedDetailReport(localize: true, filter: "UnknownFunction({Items.Code})").Report;
+        var definition = CrystalReport.ReadDefinition(source);
+
+        Assert.True(definition.IsComplete);
+        var section = Assert.Single(definition.Sections);
+        Assert.Equal((CrystalSectionKind.Detail, "DetailSerials", 400), (section.Kind, section.Name, section.HeightTwips));
+        Assert.True(section.Suppressed);
+        Assert.True(section.KeepTogether);
+        Assert.Equal(("Visibility", "@Section_Visibility"), Assert.Single(section.Conditions));
+        var child = Assert.Single(definition.Subreports);
+        Assert.Equal(Assert.Single(section.Objects).Name, child.ObjectName);
+        Assert.Equal(new[] { ("Lines.LineNum", "Line"), ("@LineLanguage", "Language") }, child.Links);
+        Assert.True(child.Definition?.IsComplete);
+        source.Position = 0;
+        Assert.Throws<ReportException>(() => CrystalReport.ReadLinkedDataPlan(source, []));
+
+        using var mismatched = LinkedDetailReport(localize: true, visibilityOrdinal: 8).Report;
+        var partial = CrystalReport.ReadDefinition(mismatched);
+        Assert.False(partial.IsComplete);
+        Assert.Contains(partial.Findings, finding => finding.Code == "CRYSTAL_DEFINITION_PARTIAL"
+            && finding.Location?.StartsWith("Contents@", StringComparison.Ordinal) == true);
+        Assert.Equal(child.Links, Assert.Single(partial.Subreports).Links);
     }
 
     [Fact]
@@ -84,8 +110,12 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData(false, 1)]
     [InlineData(true, 0)]
     [InlineData(true, 1)]
-    public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation) {
-        using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation).Report;
+    [InlineData(true, 1, true)]
+    public void LinkedDetailResolvesOnlyVisibleRowsUsingTheNativeCountAndLanguageFormulas(bool delivery, byte fieldEvaluation,
+        bool compound = false) {
+        using var source = LinkedDetailReport(localize: true, delivery: delivery, fieldEvaluation: fieldEvaluation,
+            filter: compound ? "{Items.Code} + {Lines.DeliveryCount} = 0" : null,
+            language: compound ? "If {Lines.Locale} = 9 Then 'DE' Else 'EN'" : null).Report;
         var native = CrystalReport.ReadLinkedDataPlan(source, []);
         var plan = CrystalReport.ReadLinkedDataExchange(ReportLinkedDataSerializer.Write(native));
         source.Position = 0;
@@ -168,8 +198,9 @@ public sealed partial class CrystalReportProgramTests {
 
     private static (MemoryStream Report, int DefinitionBytes) LinkedDetailReport(string? conflict = null, int ordinal = 2,
         bool localize = false, bool delivery = false, byte fieldEvaluation = 0, bool unusedDependency = false,
-        byte[]? childSelection = null) {
-        string suppression = delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0";
+        byte[]? childSelection = null, string? filter = null, string? language = null,
+        string linkTable = "Lines", string linkField = "LineNum", int visibilityOrdinal = 7) {
+        string suppression = filter ?? (delivery && !unusedDependency ? "{Items.Code}=0 AND {Lines.DeliveryCount}=0" : "{Items.Code}=0");
         byte[] visibility = Record(0x0077, Record(0x0076,
             Record(0x0071, Name("Section_Visibility"), [8, 0, 2, 0, 0, 0, 1, 0, 0, 0, 0, 2]),
             Word(delivery ? 2 : 1), Reference("Items.Code", 0, 0), delivery ? Reference("Lines.DeliveryCount", 0, 3) : [],
@@ -177,20 +208,20 @@ public sealed partial class CrystalReportProgramTests {
         int languageField = delivery ? 4 : 3;
         var countType = fieldEvaluation == 1 ? CrystalSavedFieldType.Number : CrystalSavedFieldType.Int32;
         byte[] formulas = [.. visibility,
-            .. (localize ? Calculated("LineLanguage", "Switch({Lines.Locale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
+            .. (localize ? Calculated("LineLanguage", language ?? "Switch({Lines.Locale}=9,'DE',True,'EN')", CrystalSavedFieldType.String,
                 false, true, [Reference("Lines.Locale", 0, languageField)], textBytes: 6, fieldEvaluation: fieldEvaluation == 1) : []),
             .. (conflict == "Formula" ? Calculated("Line", "{Different.LineNum}", CrystalSavedFieldType.Number, false, true,
                 [Reference("Different.LineNum", 0, 2)]) : [])];
         byte[] root = [.. DeclarativeDefinition(codeType: countType, extraFormulas: formulas,
-            extraFields: [.. Field("LineNum", CrystalSavedFieldType.Int32),
+            extraFields: [.. Field(linkField, CrystalSavedFieldType.Int32),
                 .. (delivery ? Field("DeliveryCount", countType) : []),
                 .. (localize ? Field("Locale", CrystalSavedFieldType.Int32) : [])]),
             .. (conflict == "Embedded text" ? Record(0x00c4, Reference("Different.LineNum", 0, 2), new byte[10], Word(2), [0]) : []),
             .. Record(0x0086),
             .. LinkedDetailAreaFormat(),
             .. Record(0x0095, Record(0x008c, Dword(400), Word(0), Word(1), Name("DetailSerials"))),
-            .. LinkedDetailSectionFormat(),
-            .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference("Lines.LineNum", 0, ordinal), detail: true,
+            .. LinkedDetailSectionFormat(visibilityOrdinal),
+            .. LinkedObject("Serials", 1, childSelection is null ? 21 : 0, Reference(linkTable + "." + linkField, 0, ordinal), detail: true,
                 extraLink: localize ? Record(0x0106, Word(22), Reference("@LineLanguage", 1, 8), Word(1)) : null),
             .. Record(0x0096), .. Record(0x0087)];
         byte[] child = [.. Record(0x0064, Word(12), new byte[5], Name("Serial detail")),
@@ -209,8 +240,8 @@ public sealed partial class CrystalReportProgramTests {
         Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 0, 0, 1, 0, 1, .. new byte[14], 255, 255, 255, 255,
             0, 1, .. new byte[9], 1, .. new byte[14]]), FooterUnsetReferences(14));
 
-    private static byte[] LinkedDetailSectionFormat() =>
+    private static byte[] LinkedDetailSectionFormat(int visibilityOrdinal = 7) =>
         Record(0x00ff, Record(0x00fe, [4, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, .. new byte[8],
             255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]),
-            Reference("@Section_Visibility", 1, 7), FooterUnsetReferences(13));
+            Reference("@Section_Visibility", 1, visibilityOrdinal), FooterUnsetReferences(13));
 }

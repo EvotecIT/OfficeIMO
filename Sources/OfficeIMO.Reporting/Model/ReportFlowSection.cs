@@ -8,6 +8,10 @@ internal sealed class ReportFlowSection {
         "Flow output keeps the detail records in order and omits the physical columns and gutters.",
         "Details", lossKind: OfficeConversionLossKind.Omission);
 
+    internal static OfficeDiagnostic HierarchyLoss { get; } = new("REPORT_CROSS_TAB_FLOW_HIERARCHY", OfficeDiagnosticSeverity.Information,
+        "The flowing table repeats parent labels and retains both measures. Merged headings and physical continuation are omitted.",
+        "Cross-tab", lossKind: OfficeConversionLossKind.Approximation);
+
     private readonly List<ReportBand> _body = new();
 
     internal ReportFlowSection(ReportSection definition, ReportBand header, ReportScope scope, CancellationToken token) {
@@ -16,7 +20,8 @@ internal sealed class ReportFlowSection {
             definition.TopMargin, definition.RightMargin, definition.BottomMargin);
         RepeatsPageBands = definition.PageBands is { } bands && (bands.Header.Count != 0 || bands.Footer.Count != 0);
         RepeatsGroupHeaders = definition.Items.OfType<ReportPositionedGroupItem>().Any(group =>
-            group.RepeatHeadersOnNewPage && group.Headers.Count != 0 && group.Details.Count != 0 && scope.RecordGroups(group.Dataset).Count != 0);
+            group.RepeatHeadersOnNewPage && group.Headers.Count != 0 && (group.Details.Count != 0 || group.HasNestedBands)
+                && scope.RecordGroups(group.Dataset).Count != 0);
         HasSpanningDrawings = definition.HasAnchoredDrawings;
         HasDetailColumns = definition.HasDetailColumns;
     }
@@ -94,4 +99,10 @@ internal sealed class ReportFlowSection {
 internal readonly record struct ReportFlowPageSetup(double Width, double Height, double LeftMargin, double TopMargin,
     double RightMargin, double BottomMargin);
 
-internal sealed record ReportFlowTableRow(string TableName, IReadOnlyList<double> ColumnWidths, IReadOnlyList<IReadOnlyList<ReportBand>> Cells);
+internal sealed record ReportFlowTableRow(string TableName, IReadOnlyList<double> ColumnWidths, IReadOnlyList<IReadOnlyList<ReportBand>> Cells) {
+    internal IReadOnlyList<ReportFlowColumnGroup>? ColumnGroups { get; init; }
+    /// <summary>Logical rows in this group, including the subtotal. Zero continues the previous heading.</summary>
+    internal int GroupRows { get; init; }
+}
+
+internal sealed record ReportFlowColumnGroup(ReportBand Heading, int Span);

@@ -7,6 +7,28 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void PageOrientationFollowsTheSheetInStandaloneAndCombinedFlowOutputs() {
+        var formula = Calculated("Orientation", "If CurrentPageOrientation = crLandscape Then 'Wide' Else 'Tall'",
+            CrystalSavedFieldType.String, false, false, [], printPhase: true);
+        using var input = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: formula),
+            .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, includeReportFooter: false,
+                displayedDetail: ("@Orientation", 7, false, null), pageHeight: 4500)]);
+        var report = CrystalReport.LoadReport(input, [], useSavedData: false, 200).Definition;
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add((short)1, "A");
+        var options = new ReportData { Tables = { ["Records"] = rows } };
+        options.Parameters.Set("LanguageCode", 11d);
+        var bound = report.WithData(options);
+        foreach (var output in new[] { ReportOutputs.Word, ReportOutputs.HtmlResponsive | ReportOutputs.Pdf, ReportOutputs.Rtf }) {
+            var result = bound.Evaluate(output, null, default);
+            var text = result.FlowSections.SelectMany(section => section.Body).SelectMany(band => band.Items.OfType<PlacedReportText>());
+            Assert.Equal("Wide", Assert.Single(text).Value);
+            if ((output & ReportOutputs.Pdf) != 0)
+                Assert.Equal("Wide", Assert.Single(Assert.Single(result.Pages).Items.OfType<PlacedReportText>()).Value);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -113,7 +135,6 @@ public sealed partial class CrystalReportProgramTests {
     [Theory]
     [InlineData("Dim x As String : x = {Items.Code} : Formula = x", true)]
     [InlineData("Dim x As String : x = ToText({Items.Code}) : Formula = y", true)]
-    [InlineData("Dim x As String : If {Items.Code} = 1 Then x = \"A\" Else Formula = \"B\" : Formula = x", true)]
     [InlineData("Dim x As Double : x = ToText({Items.Code}) : Formula = x", true)]
     [InlineData("Dim Formula As String : Formula = ToText({Items.Code}) : Formula = Formula", true)]
     [InlineData("Formula = {Items.Code}", false)]
@@ -124,6 +145,19 @@ public sealed partial class CrystalReportProgramTests {
         var failure = Assert.Throws<ReportException>(() => CrystalReport.LoadReport(native, [], useSavedData: false, 200));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.StartsWith("Basic caption", failure.Location, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BasicLocalDefaultsAreIndependentOfThePreviousFormulaAssignment() {
+        using var native = BasicCalculatedFieldReport("Dim x As String : If {Items.Code} = 1 Then x = \"A\" Else Formula = \"B\" : Formula = x");
+        var report = CrystalReport.Load(native);
+        using var table = report.CreateDataTable("Records");
+        table.Rows.Add((short)1, "First");
+        table.Rows.Add((short)2, "Second");
+        var data = new ReportData { Tables = { ["Records"] = table } };
+        data.Parameters.Set("LanguageCode", 11d);
+        var page = Assert.Single(report.WithData(data).Evaluate(ReportOutputs.Pdf, null, default).Pages);
+        Assert.Equal(new[] { "A!", "!" }, page.Items.OfType<PlacedReportText>().Select(item => item.Value));
     }
 
     [Fact]

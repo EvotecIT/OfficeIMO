@@ -7,6 +7,39 @@ using OfficeIMO.Reporting.Crystal;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void InspectionReportsFreshRowsForReadTimeTextWithoutBlockingSuppliedData() {
+        using var source = LegacySavedRowsReport(readTimeText: true).Source;
+        var inspection = CrystalReport.InspectReport(source, null, 200);
+        Assert.Null(inspection.DataDiagnostic);
+        Assert.NotNull(inspection.Definition);
+        Assert.Equal(2, inspection.DeclaredSavedRows);
+        Assert.Equal("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", inspection.SavedDataDiagnostic?.Code);
+        using var rows = inspection.Definition.CreateDataTable("Records");
+        rows.Rows.Add(2m, new DateTime(2026, 1, 2), 7);
+        var data = new ReportData { Tables = { ["Records"] = rows } };
+        var run = inspection.Definition.Compile(ReportOutputs.ExcelData).Prepare(data).Run();
+        Assert.Equal(7, Assert.Single(Assert.Single(run.Tables).Rows.Cast<DataRow>())["Orders.Id"]);
+    }
+
+    [Theory]
+    [InlineData("{Orders.Id} = CurrentCEUserID", true)]
+    [InlineData("{Orders.Id} = 7 and SelectionLocale = 'fr-CA'", true)]
+    [InlineData("{Orders.Id} > Rnd(0)", true)]
+    [InlineData("{Orders.Id} = 7 and 'Filename' = 'Filename'", false)]
+    public void SavedReadinessRequiresFreshRowsForASelectionThatCanChangeBetweenRuns(string expression, bool refresh) {
+        byte[] attributes = new byte[19];
+        attributes[2] = 1;
+        using var source = LegacySavedRowsReport(selection: Formula("Record Selection", 1, expression,
+            dependency: Reference("Orders.Id", 0, 2), flags: attributes)).Source;
+
+        var result = CrystalReport.InspectReport(source, null, 200);
+        Assert.Equal(2, result.DeclaredSavedRows);
+        Assert.NotNull(result.Definition);
+        Assert.Null(result.DataDiagnostic);
+        Assert.Equal(refresh ? "CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED" : null, result.SavedDataDiagnostic?.Code);
+    }
+
     // Independent fixtures with a synthetic zero key. The primary rows contain Currency, Date and Int32.
     private const string LegacySavedRows = "eqJ64qo4ZTG8v997QVYRdrWZSQpFQDxxBdnb6l0Dg6rAKK33EeWZdEBjwDXgU6LhwUZE";
     private const string LegacyUnqualifiedCurrency = "eqJ64qo4ZTG8v997QVYRdpXqmzWN41O9+qEHlceX0M6Dja7zcG4YM+mNgosIIEfuivLe8w==";
@@ -100,7 +133,7 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     private static (MemoryStream Source, int MetadataBytes) LegacySavedRowsReport(string databaseBatch = LegacySavedRows, int cacheVariant = -1,
-        bool compactOptions = false, byte[]? selection = null) {
+        bool compactOptions = false, byte[]? selection = null, bool readTimeText = false) {
         byte[] cachedRows = Convert.FromBase64String(databaseBatch);
         byte[] formulas = Convert.FromBase64String(cacheVariant switch {
             2 => LegacyWrongFormulaHeader,
@@ -114,7 +147,14 @@ public sealed partial class CrystalReportProgramTests {
             .. Field("Amount", CrystalSavedFieldType.Currency),
             .. Field("OrderDate", CrystalSavedFieldType.Date),
             .. Field("Id", CrystalSavedFieldType.Int32),
+            .. readTimeText ? Calculated("Labels",
+                "WhileReadingRecords; Global StringVar Trail; Trail := Trail & ToText({Orders.Id}, 0); Trail",
+                CrystalSavedFieldType.String, false, true, [Reference("Orders.Id", 0, 2)],
+                fieldEvaluation: true, recurringGlobal: true) : [],
             .. (selection ?? Formula("Record Selection", 1)), .. Formula("Group Selection", 2),
+            .. readTimeText ? Record(0x0116, Word(1)) : [],
+            .. readTimeText ? Record(0x0118, Name("Trail"), [7, 1]) : [],
+            .. readTimeText ? Record(0x0117) : [],
             .. Record(0x0160, [0, 1, 2, 0, 0], Word(1), Word(1),
                 [0, 2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0],
                 compactOptions ? [0, 1, 0, 1] : [0, 1, 0, 1, 0, 0, 0, 0])

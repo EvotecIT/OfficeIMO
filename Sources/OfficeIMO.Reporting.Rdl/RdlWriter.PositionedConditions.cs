@@ -115,31 +115,32 @@ internal sealed partial class RdlWriter {
         if (text.TextConditions is not { } conditions) return null;
 
         string fallback = conditions.SuppressedByDefault ? "True" : "False";
-        string? hidden = conditions.SuppressIfZero
-            ? PositionedZeroVisibility(text, values, conditions, binding, location)
-            : conditions.Suppress switch {
-                null => conditions.SuppressedByDefault ? "true" : null,
-                { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition or
-                    ReportExpressionDefinition.IsNull or ReportExpressionDefinition.BooleanLiteral
-                    or ReportExpressionDefinition.LogicalNegation }
-                    when IsPositionedPageScope(scope) && !conditions.SuppressionUsesCurrentField =>
-                    "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
-                { DependsOnPage: false, DependsOnCurrentField: true, Definition: { } condition }
-                    when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && values.Length == 1 &&
-                        values[0].Value.StartsWith("=", StringComparison.Ordinal) =>
-                    "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback,
-                        currentValue: values[0].Value.Substring(1)),
-                { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull
-                    or ReportExpressionDefinition.LogicalNegation }
-                    when scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord =>
-                    "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
-                { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison {
-                    Kind: ReportComparisonKind.Number or ReportComparisonKind.Boolean } comparison } =>
-                    "=" + WritePositionedNumericTextComparison(comparison, binding, scope, location, fallback),
-                { Definition: ReportExpressionDefinition.Comparison comparison } =>
-                    "=" + WritePositionedComparison(comparison, binding, scope, location, fallback, "True", "False"),
-                _ => throw UnsupportedTextCondition(location)
-            };
+        string? hidden = conditions.Suppress switch {
+            { DependsOnCurrentField: true, Definition: ReportExpressionDefinition.Comparison {
+                Kind: ReportComparisonKind.Number or ReportComparisonKind.Decimal, Operator: ReportComparisonOperator.Equal
+            } comparison } when (ComparesWithZero(comparison.Left, comparison.Right) || ComparesWithZero(comparison.Right, comparison.Left))
+                && PositionedIsZero(text, values, binding, conditions.SuppressedByDefault) is { } zero => "=" + zero,
+            null => conditions.SuppressedByDefault ? "true" : null,
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison or ReportExpressionDefinition.LogicalCondition or
+                ReportExpressionDefinition.IsNull or ReportExpressionDefinition.BooleanLiteral
+                or ReportExpressionDefinition.LogicalNegation }
+                when IsPositionedPageScope(scope) && !conditions.SuppressionUsesCurrentField =>
+                "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
+            { DependsOnPage: false, DependsOnCurrentField: true, Definition: { } condition }
+                when scope is PositionedScope.Detail or PositionedScope.ReportLastRecord && values.Length == 1 &&
+                    PositionedFieldOperand(values[0]) is { } currentValue =>
+                "=" + WritePositionedScalarFormula(condition, binding, scope, location, fallback, currentValue: currentValue),
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.LogicalCondition or ReportExpressionDefinition.IsNull
+                or ReportExpressionDefinition.LogicalNegation }
+                when scope is PositionedScope.Report or PositionedScope.Detail or PositionedScope.ReportLastRecord =>
+                "=" + WritePositionedScalarFormula(conditions.Suppress.Definition, binding, scope, location, fallback),
+            { DependsOnPage: false, Definition: ReportExpressionDefinition.Comparison {
+                Kind: ReportComparisonKind.Number or ReportComparisonKind.Boolean } comparison } =>
+                "=" + WritePositionedNumericTextComparison(comparison, binding, scope, location, fallback),
+            { Definition: ReportExpressionDefinition.Comparison comparison } =>
+                "=" + WritePositionedComparison(comparison, binding, scope, location, fallback, "True", "False"),
+            _ => throw UnsupportedTextCondition(location)
+        };
         return hidden is null ? null : new XElement(_ns + "Visibility", new XElement(_ns + "Hidden", hidden));
     }
 
@@ -156,17 +157,17 @@ internal sealed partial class RdlWriter {
         }
     }
 
-    private static string PositionedZeroVisibility(ReportTextItem text, XElement[] values, ReportTextConditions conditions,
-        PositionedBinding binding, string location) {
-        if (conditions.Suppress is not null) throw UnsupportedTextCondition(location);
-        return "=" + PositionedIsZero(text, values, binding, location, conditions.SuppressedByDefault);
-    }
+    // A boxed comparison preserves the declared field type and the authored null fallback.
+    private static bool ComparesWithZero(ReportExpressionDefinition field, ReportExpressionDefinition value) =>
+        field is ReportExpressionDefinition.CurrentNumber or ReportExpressionDefinition.CurrentCurrency &&
+        value is ReportExpressionDefinition.IntegerLiteral { Value: 0 } or ReportExpressionDefinition.NumberLiteral { Value: 0 }
+            or ReportExpressionDefinition.CurrencyLiteral { Value: 0 };
 
-    private static string PositionedIsZero(ReportTextItem text, XElement[] values, PositionedBinding binding, string location,
+    private static string? PositionedIsZero(ReportTextItem text, XElement[] values, PositionedBinding binding,
         bool treatNullAsZero = false) {
         if (text.Runs.Count != 1 || text.Runs[0].DependsOnPage ||
             !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
-            throw UnsupportedTextCondition(location);
+            return null;
         }
         Type? FieldType(string field) =>
             binding.Dataset.FieldTypes?.TryGetValue(field, out Type? type) == true ? type : null;
@@ -182,7 +183,7 @@ internal sealed partial class RdlWriter {
         else if (valueType == typeof(int)) zero = "0I";
         else if (valueType == typeof(decimal)) zero = "0D";
         else if (valueType == typeof(double)) zero = "0R";
-        else throw UnsupportedTextCondition(location);
+        else return null;
 
         string value = $"CObj({values[0].Value.Substring(1)})";
         string boxedZero = $"CObj({zero})";
@@ -191,18 +192,37 @@ internal sealed partial class RdlWriter {
         return $"System.Object.Equals({value}, {boxedZero})";
     }
 
-    private string? PositionedConditionalColor(ReportTextItem text, string? foreground, PositionedBinding binding,
-        PositionedScope scope, string location) {
+    private string? PositionedConditionalColor(ReportTextItem text, XElement[] values, string? foreground,
+        PositionedBinding binding, PositionedScope scope, string location) {
         if (text.TextConditions?.TextColor is not { } expression) return foreground;
-        if (text.CurrencyHighlights is not null || expression.Definition is not ReportExpressionDefinition.ConditionalColor color
-            || color.TrueRgb is not int positive || color.FalseRgb is not int negative || positive < 0 || negative < 0) {
-            throw UnsupportedTextCondition(location);
-        }
+        if (text.NumericHighlights is not null || expression.DependsOnPage) throw UnsupportedTextCondition(location);
         string fallback = foreground ?? "#000000";
-        return "=" + (color.Condition is ReportExpressionDefinition.Comparison comparison && !RequiresScalarCondition(comparison, location)
-            ? WritePositionedComparison(comparison, binding, scope, location,
-                VbString(fallback), VbString(Color(positive)), VbString(Color(negative)))
-            : WritePositionedScalarFormula(color, binding, scope, location, colorFallbackExpression: VbString(fallback)));
+        if (expression.Definition is ReportExpressionDefinition.ColorLiteral literal) return Attribute(literal.Rgb);
+        var definition = expression.Definition;
+        var body = definition is ReportExpressionDefinition.NumberBindings block ? block.Body : definition;
+        if (body is not ReportExpressionDefinition.ConditionalColor color) throw UnsupportedTextCondition(location);
+        string positive = Attribute(color.TrueRgb);
+        string negative = Attribute(color.FalseRgb);
+        string? current = null;
+        if (expression.DependsOnCurrentField) {
+            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) || values.Length != 1)
+                throw UnsupportedTextCondition(location);
+            current = PositionedFieldOperand(values[0]) ?? throw UnsupportedTextCondition(location);
+        }
+        if (current is null && definition is not ReportExpressionDefinition.NumberBindings && color.Condition is ReportExpressionDefinition.Comparison comparison &&
+            comparison.Kind is not (ReportComparisonKind.Number or ReportComparisonKind.Boolean) &&
+            !RequiresScalarCondition(comparison, location)) {
+            return "=" + WritePositionedComparison(comparison, binding, scope, location,
+                VbString(fallback), VbString(positive), VbString(negative));
+        }
+        return "=" + WritePositionedScalarFormula(definition!, binding, scope, location,
+            currentValue: current, colorFallbackExpression: VbString(fallback));
+
+        string Attribute(int? value) => value switch {
+            null => fallback,
+            >= 0 and <= 0xffffff => Color(value.Value),
+            _ => throw UnsupportedTextCondition(location)
+        };
     }
 
     private string WritePositionedComparison(ReportExpressionDefinition.Comparison comparison, PositionedBinding binding,

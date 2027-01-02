@@ -62,7 +62,7 @@ internal sealed partial class RdlWriter {
                     $"CDbl({field}) >= CDbl({ParameterValue(binding, numeric.Parameter)}))"),
             ReportRecordSelection.TextContainsPatternParameter wildcard => WritePositionedPatternFilter(binding, field, wildcard.Parameter),
             ReportRecordSelection.RowPredicate predicate => WritePositionedScalarFormula(predicate.Test, binding,
-                PositionedScope.Detail, "Record Selection", visibilityFallback: "False"),
+                PositionedScope.Detail, "Record Selection", visibilityFallback: "False", recordFilter: true),
             _ => throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", selection.Field, "The Crystal filter operation has no RDL translation.")
         };
         return new XElement(_ns + "Filters", new XElement(_ns + "Filter",
@@ -105,7 +105,7 @@ internal sealed partial class RdlWriter {
             else throw new ReportException("RDL_EXPORT_CRYSTAL_PARAMETER", parameter.Name,
                 "The parameter type or choices have no qualified RDL representation.");
             var item = new XElement(_ns + "ReportParameter", new XAttribute("Name", binding.Parameters[parameter.Name]),
-                new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", parameter.Name));
+                new XElement(_ns + "DataType", type), new XElement(_ns + "Prompt", ParameterText(parameter.Prompt ?? parameter.Name)));
             if (type == "String" && parameter.AcceptsValue(string.Empty)) item.Add(new XElement(_ns + "AllowBlank", true));
             if (parameter.Choices.Count > 0) {
                 item.Add(new XElement(_ns + "ValidValues", new XElement(_ns + "ParameterValues", parameter.Choices.Select(choice =>
@@ -156,8 +156,30 @@ internal sealed partial class RdlWriter {
     private static string ParameterText(string text) =>
         text.Length == 0 || text.TrimStart().StartsWith("=", StringComparison.Ordinal) ? "=" + VbString(text) : text;
 
+    // The RDL Between setting omits the first group. Only project a bound
+    // Boolean predicate which is false on the first record and true thereafter.
+    private static bool BreaksBetweenGroups(ReportExpressionDefinition? expression) {
+        bool invert = false;
+        while (expression is ReportExpressionDefinition.LogicalNegation negation) {
+            invert = !invert;
+            expression = negation.Operand;
+        }
+        if (expression is not ReportExpressionDefinition.Comparison {
+            Kind: ReportComparisonKind.Boolean,
+            Operator: ReportComparisonOperator.Equal or ReportComparisonOperator.NotEqual
+        } comparison) return false;
+        var literal = comparison.Left is ReportExpressionDefinition.FirstRecord ? comparison.Right :
+            comparison.Right is ReportExpressionDefinition.FirstRecord ? comparison.Left : null;
+        return literal is ReportExpressionDefinition.BooleanLiteral value &&
+            value.Value == (invert ^ (comparison.Operator == ReportComparisonOperator.NotEqual));
+    }
+
     private XElement WritePositionedGroup(ReportPositionedGroupItem layout, ReportRecordGroup group, string name,
         IReadOnlyList<XElement> children, PositionedBinding binding) {
+        if (layout.BreakCondition is { } condition && !BreaksBetweenGroups(condition.Definition)) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_GROUP_BREAK", group.Field,
+                "This group page break cannot be expressed as a break between all groups.");
+        }
         var (groupElement, sorting) = WriteGroupAndSorts(group, name, binding, layout.BetweenGroups);
         if (group.Minimum is not null) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_FILTER", group.Field, "A group selection requires totals over the pre-selection rows.");

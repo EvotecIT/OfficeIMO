@@ -14,9 +14,9 @@ internal sealed partial class CrystalLayoutReader {
         bool vertical = width == 0 && height > 0;
         bool inlineVertical = vertical && legacyLine && _embeddedBand == ReportBandKind.PageHeader && bandType == 0x008d;
         Require(height == 0 || vertical, "Non-horizontal drawing line");
-        int endSection = drawing.ReadUInt16();
-        double right = Points(drawing.ReadWideNarrow());
-        double bottom = Points(drawing.ReadWideNarrow());
+        var (endSection, rightTwips, bottomTwips, placement, options) = ReadDrawingAnchor(drawing, source);
+        double right = Points(rightTwips);
+        double bottom = Points(bottomTwips);
         var (left, top) = ReadObjectPosition(records);
         bool footerRule = vertical && _isVersionFourteen && bandType == 0x008f;
         if (vertical) {
@@ -24,31 +24,19 @@ internal sealed partial class CrystalLayoutReader {
                 : footerRule ? Math.Abs(bottom - top - height) < .001
                 : bandType == 0x0091 && endSection == 2;
             Require(matchesSections && right == left
-                && drawing.Matches([0, 0]) && source.Matches([0, 0]), "Vertical line section reference or coordinates");
+                && placement == 0 && options == 0, "Vertical line section reference or coordinates");
         } else {
-            bool headerRule = _isVersionFourteen && !_subreport && bandType == 0x0091 && drawing.Remaining == 2
-                && drawing.PeekByte(1) == 1;
+            bool headerRule = _isVersionFourteen && !_subreport && bandType == 0x0091 && placement == 1;
             Require(bottom == top && right > left && Math.Abs(right - left - width) < .001
-                && drawing.Matches([0, headerRule ? (byte)1 : (byte)0]) && source.Matches([0, 1]),
-                "Spanning or extended drawing line");
+                && (placement == 0 || headerRule) && options == 1, "Spanning or extended drawing line");
             RegisterInBandDrawing(bandType, bandIndex, endSection, right);
         }
-        Require(ReadObjectFormat(records, out bool canGrow, vertical ? AnchoredObjectFormatTail : null,
-            conditionCount: vertical && !footerRule ? 11 : 14, allowLegacyProperties: !vertical) == 0 && !canGrow, "Drawing line options");
+        Require(ReadObjectFormatProperties(records.ReadRecord(0x00fd, Schema), out bool canGrow, out _, supportsVisibility: false,
+            expectedTail: vertical ? AnchoredObjectFormatTail : null, conditionCount: vertical && !footerRule ? 11 : 14,
+            allowLegacyProperties: !vertical, horizontalLine: !vertical) == 0 && !canGrow, "Drawing line options");
         var wrapper = records.ReadRecord(0x00ed, Schema);
         var border = wrapper.ReadRecord(0x00ec, Schema);
-        byte[] edges = border.ReadBytes(4);
-        bool supportedStyle = vertical ? edges.SequenceEqual(new byte[] { 1, 0, 0, 0 })
-            : edges[0] == 0 && edges[1] == 0 && edges[2] is (1 or 4) && edges[3] == 0;
-        Require(supportedStyle && border.Consume([0, 0, 0, 0, 0, 0]),
-            "Customized drawing line");
-        int color = border.ReadSignedInt32();
-        // Crystal 14 can prefix the BGR stroke with an opaque alpha byte.
-        bool opaqueColor = _isVersionFourteen && !vertical && (uint)color >> 24 == 0xff;
-        bool supportedColor = vertical && !footerRule ? color == 0 : color is >= 0 and <= 0xffffff || opaqueColor;
-        Require(supportedColor && border.ReadSignedInt32() == -1, "Drawing line color or fill");
-        int stroke = border.ReadInt32();
-        Require(border.Matches([1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0]), "Extended drawing stroke");
+        var (rgb, stroke, dotted) = ReadLineStroke(border, vertical, footerRule, _isVersionFourteen);
         ReadUnsetReferences(wrapper, 11);
         Require(wrapper.Remaining == 0 && records.ReadRecord(0x00ab, Schema).Remaining == 0, "Conditional drawing line");
         if (vertical) {
@@ -58,7 +46,7 @@ internal sealed partial class CrystalLayoutReader {
                 Require(left >= thickness / 2 && thickness < height, "In-band vertical rule bounds");
                 RegisterInBandDrawing(bandType, bandIndex, endSection, right + thickness / 2);
                 // A vertical solid stroke is centered on its authored x coordinate.
-                return new ReportFilledBox(new ReportRectangle(left - thickness / 2, top, thickness, height), ToRgb(color), 0);
+                return new ReportFilledBox(new ReportRectangle(left - thickness / 2, top, thickness, height), rgb, 0);
             }
             if (inlineVertical) _inlineVerticalLineEndSection = endSection;
             _pageVerticalLines.Add(new ReportPageVerticalLine(inlineVertical ? ReportHeaderAnchor(bandIndex) : 0x0091,
@@ -69,16 +57,16 @@ internal sealed partial class CrystalLayoutReader {
             });
             return null;
         }
-        var dashStyle = edges[2] == 4 ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
+        var dashStyle = dotted ? OfficeStrokeDashStyle.Dot : OfficeStrokeDashStyle.Solid;
         bool sharedBandBoundary = printAtPageBottom || (bandType == 0x008d && bandIndex > 0)
             || ((legacyLine || _isVersionEleven) && bandType == 0x0095);
         return new ReportHorizontalRule(new ReportRectangle(left, top, width, 0), stroke == 0 ? 0.5 : Points(stroke),
-            ToRgb(color & 0xffffff), dashStyle) {
+            rgb, dashStyle) {
             // The outer edge of the nested subtotal stroke extends a quarter point into the preceding band.
-            AllowedTopOverlap = HasNestedBands && bandType == 0x0099 && top == .5 && stroke == 30 && edges[2] == 1 ? .25
-                : sharedBandBoundary && top == 0 && edges[2] == 1 && stroke == 20 ? .5
+            AllowedTopOverlap = HasNestedBands && bandType == 0x0099 && top == .5 && stroke == 30 && !dotted ? .25
+                : sharedBandBoundary && top == 0 && !dotted && stroke == 20 ? .5
                 : _isVersionFourteen && bandType == 0x008f && bandIndex > 0 && printAtPageBottom
-                    && top == .4 && edges[2] == 1 && stroke == 20 ? .1 : 0
+                    && top == .4 && !dotted && stroke == 20 ? .1 : 0
         };
     }
 

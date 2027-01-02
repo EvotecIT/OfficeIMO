@@ -83,14 +83,17 @@ public sealed partial class CrystalReportProgramTests {
 
     private const string DaySubtraction = "(\"Items\".\"End\" - \"Items\".\"Start\")";
 
+    private static byte[] DayExpression(string source, int end, int start) =>
+        Record(0x0081, Record(0x0071, Name("Days"), [4, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]),
+            Name(source), Word(1), Word(2), Reference("Items.End", 0, end), Reference("Items.Start", 0, start));
+
     private static ReportDocument ReadDateDifference(string source = DaySubtraction, int endIndex = 3,
         bool timestamp = false, string displayName = "%Days", int slot = 1, int width = 1580, bool reorderedCatalog = false) {
         byte[] data = [.. Record(0x0064, Word(14), new byte[3]),
             .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFields: [
                 .. Field("Start", CrystalSavedFieldType.Date), .. Field("End", timestamp ? CrystalSavedFieldType.DateTime : CrystalSavedFieldType.Date)]),
             .. SqlExpressionDeclaration("Empty", "", emptyString: true),
-            .. Record(0x0081, Record(0x0071, Name("Days"), [4, 0, 4, 0, 0, 0, 1, 0, 0, 0, 0, 4]),
-                Name(source), Word(1), Word(2), Reference("Items.End", 0, reorderedCatalog ? 2 : endIndex), Reference("Items.Start", 0, reorderedCatalog ? 3 : 2))];
+            .. DayExpression(source, reorderedCatalog ? 2 : endIndex, reorderedCatalog ? 3 : 2)];
         var limits = new LegacyImportLimits();
         IReadOnlyList<CrystalDatabaseField> fields = reorderedCatalog
             ? ReadReorderedDates(data, limits).Fields : CrystalDatabaseField.ReadPushedFields(data, limits, default);

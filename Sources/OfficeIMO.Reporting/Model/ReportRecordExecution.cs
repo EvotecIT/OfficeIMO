@@ -28,10 +28,15 @@ internal abstract record ReportRecordSelection(string Field) {
     internal sealed record TextSet(string Name, IReadOnlyList<string> Values, string? AmountField, decimal Minimum)
         : ReportRecordSelection(Name);
     internal sealed record RowPredicate(string Name, ReportExpressionDefinition Test) : ReportRecordSelection(Name);
+    internal sealed record RuntimePredicate(string Name) : ReportRecordSelection(Name);
     internal sealed record OptionalConjunction(IReadOnlyList<OptionalMembership> Clauses) : ReportRecordSelection(Clauses[0].Field);
     internal sealed record OptionalMembership(string Field, string Parameter, bool IsCalendarDate);
 }
-internal enum ReportSummaryOperation { Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount }
+internal enum ReportSummaryOperation {
+    Sum, Average, SampleStandardDeviation, Maximum, Minimum, Count, DistinctCount,
+    PopulationStandardDeviation, SampleVariance, PopulationVariance, Median, Percentile, NthLargest, NthSmallest,
+    MostFrequent, WeightedAverage, Correlation, Covariance
+}
 
 internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup, ReportSummaryOperation Operation = ReportSummaryOperation.Sum) {
     internal int GroupLevel { get; init; } = InGroup ? 1 : 0;
@@ -44,6 +49,7 @@ internal sealed record ReportRecordSummary(int Index, string Field, bool InGroup
 internal sealed record ReportGroupResult(string Key, IReadOnlyList<DataRow> Rows, IReadOnlyDictionary<int, object> Summaries) {
     internal double? NumericKey { get; init; }
     internal int? HierarchyDepth { get; init; }
+    internal int? HierarchicalChildren { get; init; }
     internal string? ChildField { get; init; }
     internal IReadOnlyList<ReportGroupResult> Children { get; init; } = Array.Empty<ReportGroupResult>();
 }
@@ -58,26 +64,27 @@ internal sealed record ReportEvaluatedRecords(DataTable Table, IReadOnlyList<Rep
 
 /// <summary>Evaluates selection, stable group ordering and summaries over one prepared typed dataset.</summary>
 internal sealed partial class ReportRecordExecution {
-    private readonly record struct OrderedGroup(string Key, IEnumerable<DataRow> Rows, double? NumericKey = null, int? HierarchyDepth = null);
+    private readonly record struct OrderedGroup(string Key, IEnumerable<DataRow> Rows, double? NumericKey = null, int? HierarchyDepth = null,
+        int? HierarchicalChildren = null);
     private readonly Func<DataRow, ReportScope, CancellationToken, bool>? _include;
     private readonly ReportRecordGroup? _group;
     private readonly ReportRecordSummary[] _groupSummaries;
     private readonly Dictionary<int, ReportRecordSummary[]>? _nestedSummaries;
     private readonly ReportRecordSummary[] _reportSummaries;
     private readonly ReportRecordSummary[] _summaryDefinitions;
-    private readonly ReportReadPassNumber[] _readPassNumbers;
+    private readonly ReportReadPassExpression[] _readPassPrograms;
     private readonly string[] _percentageFields;
 
     internal bool HasGroups => _group is not null;
     internal ReportRecordGroup? Group => _group;
     internal bool HasSelection => _include is not null;
-    internal int ReadPassNumberCount => _readPassNumbers.Length;
+    internal bool HasReadPass => _readPassPrograms.Length != 0;
     internal ReportRecordSelection? Selection { get; }
     internal IReadOnlyList<ReportRecordSort> Sorts { get; }
 
     internal ReportRecordExecution(Func<DataRow, ReportScope, CancellationToken, bool>? include,
         ReportRecordGroup? group, IReadOnlyList<ReportRecordSummary> summaries, ReportRecordSelection? selection = null,
-        IReadOnlyList<ReportRecordSort>? sorts = null, IReadOnlyList<ReportReadPassNumber>? readPassNumbers = null) {
+        IReadOnlyList<ReportRecordSort>? sorts = null, IReadOnlyList<ReportReadPassExpression>? readPassPrograms = null) {
         _include = include;
         _group = group;
         _summaryDefinitions = summaries.ToArray();
@@ -91,7 +98,7 @@ internal sealed partial class ReportRecordExecution {
             .Distinct(StringComparer.Ordinal).ToArray();
         Selection = selection;
         Sorts = sorts?.ToArray() ?? Array.Empty<ReportRecordSort>();
-        _readPassNumbers = readPassNumbers?.ToArray() ?? Array.Empty<ReportReadPassNumber>();
+        _readPassPrograms = readPassPrograms?.ToArray() ?? Array.Empty<ReportReadPassExpression>();
     }
 
     internal ReportEvaluatedRecords Evaluate(DataTable input, ReportScope scope, CancellationToken token,
@@ -101,9 +108,9 @@ internal sealed partial class ReportRecordExecution {
             List<int>? sourcePositions = null;
             ReportReadPassValues? sourceValues = null;
             ReportReadPassValues? readPassValues = null;
-            if (ReadPassNumberCount != 0) {
-                sourceValues = new ReportReadPassValues(_readPassNumbers.ToDictionary(number => number,
-                    number => number.EvaluateSourceRows(input, scope, token)));
+            if (HasReadPass) {
+                sourceValues = new ReportReadPassValues(_readPassPrograms.ToDictionary(program => program,
+                    program => program.EvaluateSourceRows(input, scope, token)));
                 sourcePositions = new List<int>();
                 readPassValues = sourceValues.InDisplayOrder(sourcePositions);
                 scope.RegisterReadPassValues(input, sourceValues);
@@ -206,6 +213,7 @@ internal sealed partial class ReportRecordExecution {
                 return new ReportGroupResult(display.Key, rows,
                     Summarize(summaries, rows, input.Columns, scope, token, percentageTotals: percentageTotals)) {
                     NumericKey = display.NumericKey, HierarchyDepth = display.HierarchyDepth, ChildField = definition.Child?.Field,
+                    HierarchicalChildren = display.HierarchicalChildren,
                     Children = children is null ? Array.Empty<ReportGroupResult>() : children
                 };
             }

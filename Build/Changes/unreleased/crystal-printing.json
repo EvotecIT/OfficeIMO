@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 5365,
+  "packages": ["OfficeIMO.Reporting.Crystal", "OfficeIMO.Reporting", "OfficeIMO.Reporting.Rdl", "OfficeIMO.Reporting.Pdf", "OfficeIMO.Reporting.Excel", "OfficeIMO.Reporting.Word", "OfficeIMO.Reporting.Html", "OfficeIMO.Reporting.Rtf"],
+  "description": "Crystal reports print with more of their original layout: nested groups, running values, cross-tabs, mailing labels and long detail sections continue across pages, and formulas can set page breaks, colors, visibility and displayed text. Supported on-demand subreports can be expanded, and grouped cross-tabs export as responsive HTML tables that also print."
+}

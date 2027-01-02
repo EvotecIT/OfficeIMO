@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Reporting.Model;
 using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
@@ -44,6 +45,40 @@ internal sealed partial class CrystalDeclarativeFormula {
             }
         }
 
+        private Operand ConvertNumberToCurrency(Operand input) {
+            string name = _name;
+            var converted = Call(CrystalSavedFieldType.Currency, [input], (args, _, _) =>
+                TryCurrency((double)args[0], out decimal amount) ? amount : throw OutOfRange(name));
+            // Keep a typed literal only when the runtime conversion is guaranteed to succeed.
+            // An unchosen branch with an out-of-range amount must remain unevaluated.
+            return _printProperty == CrystalPrintProperty.ObjectVisibility &&
+                NumericLiteral(input.Definition) is double literal && TryCurrency(literal, out decimal amount)
+                ? converted with { Definition = new ReportExpressionDefinition.CurrencyLiteral(amount) }
+                : converted;
+        }
+
+        private static bool TryCurrency(double number, out decimal amount) {
+            amount = 0;
+            if (number < (double)long.MinValue / 10000d || number > (double)long.MaxValue / 10000d ||
+                !TryDecimal(number, out decimal value)) return false;
+            amount = decimal.Round(value, 4, MidpointRounding.ToEven);
+            return ReportNumericSum.IsCurrency(amount);
+        }
+
+        // The native double-to-decimal cast differs between runtimes. Use the same
+        // portable representation as report text and require a lossless trip back.
+        private static bool TryExactDecimal(double value, out decimal amount) =>
+            TryDecimal(value, out amount) && TryNumberFromDecimal(amount, out double original) && original == value;
+
+        // Digits after the 28th decimal place are rounded off, for example in the residue of 0.1 + 0.2 - 0.3.
+        private static bool TryDecimal(double value, out decimal amount) =>
+            decimal.TryParse(OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out amount);
+
+        private static bool TryNumberFromDecimal(decimal value, out double result) =>
+            OfficeRoundTripNumberText.TryParse(value.ToString(CultureInfo.InvariantCulture), NumberStyles.Float,
+                CultureInfo.InvariantCulture, out result);
+
         private Operand CurrencyNumber(Operand value) {
             string name = _name;
             return new Operand(CrystalSavedFieldType.Number, value.RequiresDetailRows, Evaluate, value.Depth, value.PrintUsage);
@@ -52,11 +87,14 @@ internal sealed partial class CrystalDeclarativeFormula {
                 scope.SpendWork(1);
                 var result = value.Value(scope, token);
                 if (result is null) return null;
-                decimal money = RequireCurrency(result, name);
-                if ((decimal)(double)money != money)
-                    throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the Currency result.");
-                return (double)money;
+                return ExactNumber(RequireCurrency(result, name), name);
             }
+        }
+
+        private static double ExactNumber(decimal amount, string name) {
+            if (!TryNumberFromDecimal(amount, out double number) || !TryExactDecimal(number, out var roundTrip) || roundTrip != amount)
+                throw new ReportException("CRYSTAL_FORMULA_RANGE", name, "The Number field cannot preserve the decimal result.");
+            return number;
         }
 
         private Operand ReadNumberArgument(int depth) {
@@ -67,16 +105,17 @@ internal sealed partial class CrystalDeclarativeFormula {
             return input;
         }
 
-        private Operand ReadNumberFunction(int depth, ReportNumberFunction function) {
-            var input = ReadNumberArgument(depth);
+        private Operand NumberFunction(Operand input, ReportNumberFunction function) {
+            string name = _name;
             return new Operand(CrystalSavedFieldType.Number, input.RequiresDetailRows, Evaluate, 1 + input.Depth, input.PrintUsage,
                 IsInteger: function == ReportNumberFunction.Truncate || input.IsInteger,
                 Definition: input.Definition is { } value ? new ReportExpressionDefinition.NumberFunction(function, value) : null);
 
             object? Evaluate(ReportScope scope, CancellationToken token) {
                 token.ThrowIfCancellationRequested();
-                scope.SpendWork(1);
+                scope.SpendWork(function == ReportNumberFunction.Negate ? 2 : 1);
                 if (input.Value(scope, token) is not double value) return null;
+                if (function == ReportNumberFunction.Negate) return Finite(-value, name);
                 if (function == ReportNumberFunction.Absolute) return Math.Abs(value);
                 // Adding positive zero makes the integer zero display the same on all targets.
                 return Math.Truncate(value) + 0d;

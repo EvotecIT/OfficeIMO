@@ -35,8 +35,8 @@ internal sealed partial class CrystalReportProgram {
     private readonly Dictionary<(int Key, Axis Direction, int Level), int> _crossTabNames = new();
     private readonly List<int> _crossTabChartKeys = new();
 
-    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen, bool isVersionEleven) {
-        int ordinal = _groupNameOrdinal++;
+    internal static (int Scope, int Level, int Length, bool Deferred) ReadGroupNameMetadata(
+        CrystalRecordReader record, bool isVersionFourteen) {
         var metadata = record.ReadRecord(0x0071, Schema);
         Require(metadata.Consume([0, 0, 0, 1, 0, 11]), "Group name type");
         int length = metadata.ReadUInt16();
@@ -50,8 +50,14 @@ internal sealed partial class CrystalReportProgram {
         Require((fixedWidth || deferredWidth) && metadata.Remaining == 0 && record.Remaining == 6, "Group name metadata");
         int level = record.ReadNarrow();
         Require(record.Matches([0, 0, 0, 1, 0]), "Group name metadata");
+        return (scope, level, length, deferredWidth);
+    }
+
+    private void ReadGroupName(CrystalRecordReader record, ref bool groupName, bool isVersionFourteen, bool isVersionEleven) {
+        int ordinal = _groupNameOrdinal++;
+        var (scope, level, length, deferredWidth) = ReadGroupNameMetadata(record, isVersionFourteen);
         if (scope == 0x0300 && (isVersionFourteen || isVersionEleven)) {
-            bool monthLabel = isVersionFourteen && fixedWidth && length == 64;
+            bool monthLabel = isVersionFourteen && !deferredWidth && length == 64;
             Require((deferredWidth || monthLabel) && level < byte.MaxValue, "Detail value grid group name metadata");
             if (monthLabel) _monthGridLabels.Add(ordinal);
             _chartGridNames.Add(ordinal, level + 1);
@@ -94,11 +100,7 @@ internal sealed partial class CrystalReportProgram {
         int key = encodedKey >> 8;
         Require(key != 0 && (encodedKey & 0xff) == 0 && !_crossTabAxes.ContainsKey(key), "Unique cross-tab object key");
         bool grouped = isVersionEleven && CrystalCrossTabRecords.MatchesGroupedHeader(header);
-        Require(opening.Consume([0, 0, 0, 0, 255, 255, 255, 255, 255, 255, 255, 255])
-            && (grouped
-                ? opening.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1])
-                : opening.Matches([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0])),
-            "Cross-tab object references");
+        Require(CrystalCrossTabRecords.MatchesReferences(opening, grouped), "Cross-tab object references");
 
         var rows = new List<CrossTabAxis>();
         var columns = new List<CrossTabAxis>();
@@ -143,26 +145,41 @@ internal sealed partial class CrystalReportProgram {
         _crossTabAxes.Add(key, (rows, columns));
     }
 
-    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, bool isVersionFourteen,
-        bool grouped, out Axis direction) {
-        var reference = ReadReference(record);
+    internal readonly record struct AxisDeclaration((string Name, int Pool, int Index) Field, int Interval,
+        (string Name, int Pool, int Index) Label, (string Name, int Pool, int Index) Order);
+
+    // Empty axes carry the same options as populated ones. Consume and validate
+    // the whole block before deciding whether it contributes a grouping level.
+    internal static AxisDeclaration? ReadAxisDeclaration(CrystalRecordReader record, bool isVersionEleven, bool isVersionFourteen,
+        bool grouped, Func<CrystalRecordReader, (string Name, int Pool, int Index)> readReference,
+        Func<CrystalRecordReader, string> readString) {
+        var reference = readReference(record);
         int interval = record.ReadNarrow();
         Require((interval == 0 || (isVersionFourteen && interval == 4) || (isVersionEleven && interval == 7) || (grouped && interval == 5))
             && record.ReadUInt16() == 0, "Cross-tab axis order");
-        ReadString(record); // Inactive Top N catch-all label.
+        readString(record); // Inactive Top N catch-all label.
         Require(record.ReadUInt16() == 0 && record.ReadUInt16() == 1, "Cross-tab Top N");
-        ReadString(record);
-        var label = ReadReference(record);
-        var order = ReadReference(record);
+        readString(record);
+        var label = readReference(record);
+        var order = readReference(record);
         bool compact = record.Remaining == 71;
         Require((!compact || isVersionEleven) && (!grouped || compact), "Compact cross-tab axis options");
-        ReadGroupOptions(record, compactAxis: compact);
+        ReadGroupOptions(record, 0, compact, readReference);
         if (reference == (string.Empty, 0, 0xffff)) {
             Require(interval == 0 && label == reference && order == reference, "Unbound cross-tab axis");
+            return null;
+        }
+        return new AxisDeclaration(reference, interval, label, order);
+    }
+
+    private CrossTabAxis? ReadCrossTabAxis(CrystalRecordReader record, int key, bool isVersionEleven, bool isVersionFourteen,
+        bool grouped, out Axis direction) {
+        var declaration = ReadAxisDeclaration(record, isVersionEleven, isVersionFourteen, grouped, ReadReference, r => ReadString(r));
+        if (declaration is null) {
             direction = default;
             return null;
         }
-
+        var (reference, interval, label, order) = declaration.Value;
         (direction, int level) = label.Name switch {
             "Row #1 Name" => (Axis.Row, 0),
             "Column #1 Name" => (Axis.Column, 0),
@@ -211,7 +228,7 @@ internal sealed partial class CrystalReportProgram {
                 for (int i = 0; i < axes.Count; i++) {
                     var axis = axes[i];
                     Require(_crossTabNames.TryGetValue((key, direction, i), out int directoryIndex)
-                        && (!grouped || axis.LabelOrdinal == axesCount - directoryIndex - 1)
+                        && (!grouped || axis.LabelOrdinal == CrystalCrossTabRecords.GroupedLabel(directoryIndex, axesCount))
                         && _crossTabOrder.TryGetValue(axis.OrderFormula, out var order)
                         && order == (axis.Field, axis.FormulaOrdinal), "Unmatched cross-tab axis binding");
                     bound[i] = new CrystalCrossTabAxisBinding(axis.Field, axis.Grouping);

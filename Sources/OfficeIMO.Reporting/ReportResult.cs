@@ -33,6 +33,7 @@ internal sealed class ReportResult {
         AcceptedLosses.Where(loss => (loss.Outputs & output) != 0 && loss.Diagnostic.LossKind != OfficeConversionLossKind.None)
             .Select(loss => loss.Diagnostic);
 
+    internal bool HasPrintableTables { get; init; }
     internal IReadOnlyList<ReportPage> Pages { get; }
     internal IReadOnlyList<ReportFlowSection> FlowSections { get; init; } = Array.Empty<ReportFlowSection>();
     internal CultureInfo Culture { get; init; } = CultureInfo.InvariantCulture;

@@ -5,7 +5,7 @@ namespace OfficeIMO.Reporting.Crystal;
 
 /// <summary>Reads masked fields and nested records within one bounded record payload.</summary>
 internal sealed class CrystalRecordReader {
-    private static readonly UTF8Encoding FormulaEncoding = new(false, true);
+    private static readonly UTF8Encoding TextEncoding = new(false, true);
     private readonly byte[] _bytes;
     private readonly int _end;
     private readonly byte _mask;
@@ -22,6 +22,9 @@ internal sealed class CrystalRecordReader {
 
     internal int Remaining => _end - _position;
     internal int Position => _position;
+
+    // An independent cursor over this frame. Speculative reads cannot consume the next declaration.
+    internal CrystalRecordReader Fork() => new(_bytes, _position, _end, _mask);
 
     internal CrystalRecordReader ReadRecord(out ushort type, out ushort? schema) {
         if (!CrystalRecordFrame.TryRead(_bytes, _position, Remaining, _mask, out var frame)) {
@@ -42,6 +45,14 @@ internal sealed class CrystalRecordReader {
         return result;
     }
 
+    // Saved reports leave empty marker records where later versions keep optional settings.
+    internal bool SkipEmptyRecord(ushort expectedType) {
+        if (!CrystalRecordFrame.TryRead(_bytes, _position, Remaining, _mask, out var frame)
+            || frame.Type != expectedType || frame.Schema != 0x0700 || frame.PayloadLength != 0) return false;
+        _position += frame.HeaderLength;
+        return true;
+    }
+
     internal void Skip(int count) {
         EnsureAvailable(count);
         _position += count;
@@ -54,6 +65,7 @@ internal sealed class CrystalRecordReader {
     }
     internal int ReadSignedInt32() => unchecked((int)ReadUnsigned(4));
     internal int ReadUInt16() => (int)ReadUnsigned(2);
+    internal byte ReadByte() => (byte)ReadUnsigned(1);
 
     internal double ReadDouble() {
         long bits = ((long)ReadSignedInt32() << 32) | (uint)ReadSignedInt32();
@@ -93,9 +105,18 @@ internal sealed class CrystalRecordReader {
     }
 
     internal int ReadNarrow() {
-        int first = (int)ReadUnsigned(1);
-        return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | (int)ReadUnsigned(1);
+        int first = ReadByte();
+        return (first & 0x80) == 0 ? first : ((first & 0x7f) << 8) | ReadByte();
     }
+
+    // A long declared name can be referenced by many short, invalid aliases.
+    // Charge comparisons to the names on the wire without building prefixed copies.
+    internal static bool MatchesName(string? reference, string prefix, string? declared) =>
+        reference is not null && declared is not null && reference.Length - prefix.Length == declared.Length
+        && reference.StartsWith(prefix, StringComparison.Ordinal) && reference.EndsWith(declared, StringComparison.Ordinal);
+
+    internal (string Name, int Pool, int Index) ReadReference(int limit, ref int remaining) =>
+        (ReadName(limit, ref remaining), ReadNarrow(), ReadUInt16());
 
     internal bool TryReadEmbeddedFieldReference(int characterLimit, ref int remainingCharacters,
         out (string Name, int Pool, int Index) field) {
@@ -145,40 +166,35 @@ internal sealed class CrystalRecordReader {
             && ReadUInt16() == field.Index && ReadNarrow() == field.Pool;
     }
 
-    internal string ReadName(int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false, bool allowTab = false) =>
-        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, allowFormulaWhitespace, allowTab);
+    internal string ReadName(int characterLimit, ref int remainingCharacters, bool utf8Text = false, bool allowTab = false) =>
+        ReadNameValue(ReadInt32(), characterLimit, ref remainingCharacters, utf8Text, allowTab);
 
-    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool allowFormulaWhitespace = false, bool allowTab = false) {
+    internal string ReadNameValue(int count, int characterLimit, ref int remainingCharacters, bool utf8Text = false, bool allowTab = false) {
         if (count < 1) throw new InvalidDataException("A Crystal field name is missing its terminator.");
         EnsureAvailable(count);
         if (count - 1 > remainingCharacters) {
             throw OfficeInspectionLimit.Exceeded("crystal-saved-data", nameof(LegacyImportLimits.MaxTextCharacters), characterLimit);
         }
         remainingCharacters -= count - 1;
-        if (allowFormulaWhitespace) return ReadFormulaText(count - 1);
-        var name = new StringBuilder(count - 1);
-        for (int i = 1; i < count; i++) {
-            int character = _bytes[_position++] ^ _mask;
-            if ((character < 0x20 || character > 0x7e) && !(allowTab && character == '\t')) {
-                throw new NotSupportedException("The Crystal field name is outside the qualified ASCII name profile.");
-            }
-            name.Append((char)character);
+        string text = ReadUtf8Text(count - 1);
+        // Names and references are single-line values in any language. Literal text can also carry line breaks.
+        if (!utf8Text && text.Any(character => char.IsControl(character) && !(allowTab && character == '\t'))) {
+            throw new NotSupportedException("The Crystal field name contains a control character.");
         }
-        if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal field name is missing its terminator.");
-        return name.ToString();
+        return text;
     }
 
-    private string ReadFormulaText(int byteCount) {
+    private string ReadUtf8Text(int byteCount) {
         byte[] source = ReadBytes(byteCount);
-        if (ReadUnsigned(1) != 0) throw new InvalidDataException("A Crystal formula is missing its terminator.");
+        if (ReadUnsigned(1) != 0) throw new InvalidDataException("Crystal text is missing its terminator.");
         string text;
         try {
-            text = FormulaEncoding.GetString(source);
+            text = TextEncoding.GetString(source);
         } catch (DecoderFallbackException exception) {
-            throw new NotSupportedException("The Crystal formula source is outside the qualified UTF-8 profile.", exception);
+            throw new NotSupportedException("Crystal text is outside the qualified UTF-8 profile.", exception);
         }
         if (text.Any(character => char.IsControl(character) && character is not ('\t' or '\n' or '\r'))) {
-            throw new NotSupportedException("The Crystal formula contains an unsupported control character.");
+            throw new NotSupportedException("Crystal text contains an unsupported control character.");
         }
         return text;
     }

@@ -104,6 +104,9 @@ internal sealed partial class RdlWriter {
         if (text.HasOpaqueConditionalAppearance) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", name, "The Crystal conditional text appearance has no qualified RDL translation.");
         }
+        if (text.BooleanText is not null) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_EXPRESSION", name, "The printed words of a yes or no field have no qualified RDL translation.");
+        }
         if (text.Appearance.Shadow) {
             _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_SHADOW", OfficeDiagnosticSeverity.Warning,
                 "The Crystal textbox shadow is omitted.", name, lossKind: OfficeConversionLossKind.Omission));
@@ -121,11 +124,11 @@ internal sealed partial class RdlWriter {
         string? zeroDisplayFormat = null;
         if (displayValue is null && text.SuppressZeroDisplay) {
             if (text.FormatForRun(0).Pattern is not { } numberFormat) throw UnsupportedTextCondition(name);
-            isZero = PositionedIsZero(text, values, binding, name);
+            isZero = PositionedIsZero(text, values, binding) ?? throw UnsupportedTextCondition(name);
             zeroDisplayFormat = $"=If({isZero}, \"0;0;''\", {VbString(numberFormat)})";
         }
         var (foreground, background) = PositionedColors(text, rawValues, binding, scope, name);
-        foreground = PositionedConditionalColor(text, foreground, binding, scope, name);
+        foreground = PositionedConditionalColor(text, rawValues, foreground, binding, scope, name);
         if (blankObjects is not null) {
             blankObjects.Add(WriteBlankTextCondition(text, values, visibility, isZero, background, name));
         }
@@ -200,6 +203,14 @@ internal sealed partial class RdlWriter {
             new XElement(_ns + "Action", new XElement(_ns + "Hyperlink", value))));
     }
 
+    // A literal may itself begin with "=". Only an expression can lose that prefix.
+    private static string? PositionedFieldOperand(XElement value) =>
+        (string?)value.Attribute("EvaluationMode") switch {
+            "Constant" => VbString(value.Value),
+            null when value.Value.StartsWith("=", StringComparison.Ordinal) => value.Value.Substring(1),
+            _ => null
+        };
+
     private XElement WriteDisplayValue(ReportExpression display, XElement[] rawValues, PositionedBinding binding,
         PositionedScope scope, string location) {
         if (rawValues.Length != 1 || display.DependsOnPage || display.Definition is not { } expression) {
@@ -208,9 +219,8 @@ internal sealed partial class RdlWriter {
         string? currentValue = null;
         if (display.DependsOnCurrentField) {
             // Record-scope expressions can capture the raw value without a second physical-page ReportItems reference.
-            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord) ||
-                !rawValues[0].Value.StartsWith("=", StringComparison.Ordinal)) throw UnsupportedDisplayString(location);
-            currentValue = rawValues[0].Value.Substring(1);
+            if (scope is not (PositionedScope.Detail or PositionedScope.ReportLastRecord)) throw UnsupportedDisplayString(location);
+            currentValue = PositionedFieldOperand(rawValues[0]) ?? throw UnsupportedDisplayString(location);
         }
         string value;
         try {
@@ -282,7 +292,12 @@ internal sealed partial class RdlWriter {
         PositionedBinding binding, PositionedScope scope, string location) {
         string? foreground = text.Appearance.TextRgb is int ink ? Color(ink) : null;
         string? background = text.Appearance.BackgroundRgb is int fill ? Color(fill) : null;
-        if (text.CurrencyHighlights is not { Rules.Count: > 0 } highlights) return (foreground, background);
+        if (text.NumericHighlights is not { Rules.Count: > 0 } highlights) return (foreground, background);
+        // Each rule adds a nested If, inside the outer null guard and around the numeric conversion.
+        if (highlights.Rules.Count > RdlReader.MaxExpressionDepth - 3) {
+            throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", location,
+                "The highlight rules exceed the supported RDL expression depth.");
+        }
         string? fieldName = text.Runs.Count == 1 ? text.Runs[0].Definition switch {
             ReportExpressionDefinition.Field field => field.Name,
             ReportExpressionDefinition.Sum sum => sum.FieldName,
@@ -290,9 +305,10 @@ internal sealed partial class RdlWriter {
         } : null;
         if (IsPositionedPageScope(scope) || fieldName is null ||
             binding.Dataset.FieldTypes?.TryGetValue(fieldName, out Type? type) != true ||
-            type != typeof(decimal) || !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
+            (type != typeof(decimal) && type != typeof(short) && type != typeof(int)) ||
+            !values[0].Value.StartsWith("=", StringComparison.Ordinal)) {
             throw new ReportException("RDL_EXPORT_CRYSTAL_APPEARANCE", location,
-                "The Crystal highlights require a single typed decimal field or summary.");
+                "The Crystal highlights require a single typed decimal or integer field or summary.");
         }
 
         string value = values[0].Value.Substring(1);
@@ -301,7 +317,7 @@ internal sealed partial class RdlWriter {
                 ? ColorExpression(background, rule => rule.BackgroundRgb is int rgb ? Color(rgb) : null)
                 : background);
 
-        string ColorExpression(string? fallback, Func<ReportCurrencyHighlight, string?> select) {
+        string ColorExpression(string? fallback, Func<ReportNumericHighlight, string?> select) {
             string defaultColor = fallback is null ? "Nothing" : VbString(fallback);
             string result = defaultColor;
             foreach (var rule in highlights.Rules.Reverse()) {
@@ -565,7 +581,7 @@ internal sealed partial class RdlWriter {
         string character = VbCharacter(operation.Character);
         string maximum = operation.MaximumInputCodeUnits.ToString(CultureInfo.InvariantCulture);
         _diagnostics.Add(new OfficeDiagnostic("RDL_EXPORT_CRYSTAL_CHARACTER_COUNT_RANGE", OfficeDiagnosticSeverity.Information,
-            $"Crystal permits at most {maximum} UTF-16 code units in this loop. The report work budget can lower that limit. The RDL expression applies neither limit.",
+            $"Crystal permits at most {maximum} UTF-16 code units in this loop. The report work budget can lower that limit. The RDL expression applies neither limit, and counts text with characters outside the basic Unicode range that Crystal evaluation rejects.",
             operation.FieldName, lossKind: OfficeConversionLossKind.Omission));
         string value = $"CStr({field})";
         return $"If(IsNothing({field}), Nothing, CObj(CDbl(Len({value}) - Len(Replace({value}, {character}, \"\", 1, -1, 0)))))";

@@ -75,6 +75,22 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData(true, "Yes", 0xff0000)]
+    [InlineData(false, "No", 0x008000)]
+    public void ConditionsReadTheYesOrNoValueAndNotItsPrintedWord(bool value, string word, int color) {
+        var conditions = new ReportTextConditions(null,
+            new CrystalStaticExpression("Color", scope => scope.CurrentFieldValue is true ? 0xff0000 : 0x008000), false);
+        var text = new ReportTextItem(new ReportRectangle(0, 0, 80, 14), [new CrystalStaticExpression("Ready", _ => value)], 9,
+            conditions: conditions) { BooleanText = ("Yes", "No") };
+        var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", new Dictionary<string, string>())],
+            [new ReportSection(200, 100, 5, 5, 5, 5, 14, [new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 14), [text])])], CultureInfo.InvariantCulture);
+        using var rows = new DataTable();
+        var page = Assert.Single(report.Compile(ReportOutputs.Pdf).Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run().Pages);
+        var printed = Assert.Single(page.Items.OfType<PlacedReportText>());
+        Assert.Equal((word, color), (printed.Value, printed.Appearance.TextRgb));
+    }
+
+    [Theory]
     [InlineData("{Items.Code} = 7", true, "12/8/2026")]
     [InlineData("not IsNull({Items.Code})", false, "12/9/2026,12/8/2026")]
     public void NativeFieldBooleanBindsTheQualifiedRowFieldInPdfAndRdl(string predicate, bool includeReference, string visible) {

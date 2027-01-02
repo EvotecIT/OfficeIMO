@@ -19,6 +19,20 @@ internal sealed record ReportSection(double Width, double Height, double LeftMar
     /// <summary>Body content that grows past its designed bottom consumes the trailing body whitespace (RDL).</summary>
     internal bool ConsumeContainerWhitespace { get; init; }
     internal bool HasAnchoredDrawings => SpanningBoxes is { Count: > 0 } || PageVerticalLines is { Count: > 0 };
+    // A logical grid can travel with its complete paginated rendering only when it is
+    // the whole reading view. Other sections still need their own flow projections.
+    internal static bool CanPrintReadingTables(IReadOnlyList<ReportSection> sections) =>
+        sections.Count > 0 && sections.All(section => section.IsPrintableTable);
+
+    private bool IsPrintableTable => !HasAnchoredDrawings && PaginationDiagnostic is null && Items.Count == 1
+        && Items[0] is ReportCrossTabItem {
+            Layout: { Hierarchy: not null, Displays: null }, FollowingPageHeader: { TrailingSpace: not null } after
+        } && Blank(after.Items)
+        && (PageBands is null || Blank(PageBands.FirstPageHeader) && Blank(PageBands.Header) && Blank(PageBands.Footer));
+
+    private static bool Blank(IReadOnlyList<ReportItem> bands) => bands.All(band =>
+        band is ReportPositionedBandItem { Items.Count: 0, Background: null, BackgroundRgb: null, UnderlaysFollowing: false });
+
     internal bool HasDetailColumns => Items.Any(item => item is ReportPositionedDetails { Columns: not null });
     internal IReadOnlyList<OfficeDiagnostic> PresentationDiagnostics { get; init; } = Array.Empty<OfficeDiagnostic>();
     internal OfficeDiagnostic? PaginationDiagnostic { get; init; }
@@ -47,6 +61,10 @@ internal readonly record struct ReportTextAppearance(bool Italic, int? TextRgb, 
     internal bool HairlineFrame { get; init; }
     internal double FrameWidth => HairlineFrame ? .25 : 1;
     internal double ShadowOffset => Shadow ? 2.5 : 0;
+
+    // Reading views can choose a contrast surface only where the author left the fill unset.
+    internal bool NeedsDarkReadingBackground => BackgroundRgb is null && TextRgb is int rgb && rgb != 0
+        && !OfficeColorContrast.Meets(OfficeColor.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb), OfficeColor.White, 4.5);
 }
 
 internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
@@ -56,7 +74,8 @@ internal abstract record PlacedReportItem(ReportRectangle Rectangle) {
     internal virtual long PlacementWork => 1L + (ToolTip?.Length ?? 0) + (Hyperlink?.Length ?? 0);
 }
 
-internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb);
+internal readonly record struct PlacedReportTextRun(string Text, bool Bold, int? TextRgb,
+    bool Italic = false, bool Underline = false);
 
 internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value, double FontSize, ReportTextAlignment Alignment,
     bool Bold = false, ReportTextDecoration Decoration = default, bool IsFieldHeading = false) : PlacedReportItem(Rectangle) {
@@ -74,6 +93,9 @@ internal sealed record PlacedReportText(ReportRectangle Rectangle, string Value,
     internal string? FlowValue { get; init; }
     internal string? FlowLabel { get; init; }
     internal override long PlacementWork => base.PlacementWork + Value.Length;
+    /// <summary>White text on the white page. A table that picks its own screen colors would reveal it.</summary>
+    internal bool IsHiddenInTable => ReadingTextIsMasked || Appearance is { TextRgb: 0xffffff, BackgroundRgb: null } && Value.Length != 0;
+
     internal bool ReadingTextIsMasked => StyledRuns is { } styled && !DependsOnPage
         ? styled.Any(run => run.Text.Length != 0 && IsMasked(run.TextRgb))
         : IsMasked(Appearance.TextRgb);
@@ -110,7 +132,10 @@ internal readonly record struct ReportBandAnchor(int Id, double Top, double Heig
 internal readonly record struct ReportBandCut(double Height, int ItemCount);
 
 /// <summary>Safe boundaries between measured child bands, relative to the child's top.</summary>
-internal sealed record ReportBandContinuation(string Location, IReadOnlyList<ReportBandCut> Cuts, double TopOffset = 0);
+internal sealed record ReportBandContinuation(string Location, IReadOnlyList<ReportBandCut> Cuts, double TopOffset = 0) {
+    // The first visible band can start a group and then split across another page.
+    internal IEnumerable<ReportBand>? GroupHeaders { get; init; }
+}
 
 internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem> Items,
     ReportPageBreak PageBreak = ReportPageBreak.None, IReadOnlyList<ReportBandAnchor>? Anchors = null) {
@@ -118,10 +143,33 @@ internal sealed record ReportBand(double Height, IReadOnlyList<PlacedReportItem>
     internal ReportFlowTableRow? FlowRow { get; init; }
     internal DataRow? Record { get; init; }
     internal ReportBandContinuation? Continuation { get; init; }
-    internal IReadOnlyList<ReportBand>? RepeatedGroupHeaders { get; init; }
+    internal IEnumerable<ReportBand>? RepeatedGroupHeaders { get; init; }
     internal double UnderlayBottom { get; init; }
     internal bool RestartPageNumberAfter { get; init; }
     internal static ReportBand Space(double height) => new(height, Array.Empty<PlacedReportItem>());
+
+    // Look ahead at most one page. Once a group is too large to fit, keep
+    // the measured prefix and stream the rest without evaluating a band twice.
+    internal static IEnumerable<ReportBand> KeepGroup(IEnumerable<ReportBand> bands, double capacity,
+        ReportScope scope, CancellationToken token, bool moveOversized) {
+        using var rows = bands.GetEnumerator();
+        var pending = new List<ReportBand>();
+        double height = 0;
+        while (rows.MoveNext()) {
+            token.ThrowIfCancellationRequested();
+            scope.SpendWork(1);
+            pending.Add(rows.Current);
+            height += rows.Current.Height;
+            if (height > capacity + .001) break;
+        }
+        if (pending.Count == 0) yield break;
+        if (moveOversized || height <= capacity + .001)
+            pending[0] = pending[0] with { KeepHeight = Math.Max(height, pending[0].KeepHeight) };
+        foreach (var band in pending) yield return band;
+        if (height <= capacity + .001) yield break;
+        pending.Clear();
+        while (rows.MoveNext()) yield return rows.Current;
+    }
 
     // A logical table row already owns its content through its cells.
     internal ReportBand ForFlow() => FlowRow is null && Continuation is null && RepeatedGroupHeaders is null ? this : this with {

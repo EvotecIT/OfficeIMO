@@ -9,10 +9,11 @@ internal static partial class ReportPaginator {
         var deferredBands = new List<DeferredPageBands>();
         int logicalPages = 0;
         foreach (var section in sections) {
-            logicalPages = AddSection(section, scope, pages, deferredBands, logicalPages, maxPages, cancellationToken, flow);
+            logicalPages = AddSection(section, scope.ForSection(section), pages, deferredBands, logicalPages, maxPages, cancellationToken, flow);
         }
 
-        foreach (var deferred in deferredBands) PlaceDeferredPageBands(pages, deferred, scope, logicalPages, cancellationToken);
+        foreach (var deferred in deferredBands) PlaceDeferredPageBands(pages, deferred,
+            scope.ForSection(deferred.Section), logicalPages, cancellationToken);
         PlaceSectionBackgroundsBelowAnchoredDrawings(pages, scope, cancellationToken);
 
         return pages;
@@ -74,8 +75,13 @@ internal static partial class ReportPaginator {
         if (bodyCapacity < 0 || firstHeader.Height > bodyBottom) {
             throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "The page header and footer exceed the printable page area.");
         }
-        if (firstHeader.UnderlayBottom > bodyBottom + .001) {
-            throw new ReportException("REPORT_UNDERLAY_OVERFLOW", "Report header", "The report header underlay exceeds the printable area above the page footer.");
+        CheckUnderlay(firstHeader);
+
+        void CheckUnderlay(ReportBand area) {
+            if (area.UnderlayBottom > bodyBottom + .001) {
+                throw new ReportException("REPORT_UNDERLAY_OVERFLOW", "Header",
+                    "The header underlay exceeds the printable area above the page footer.");
+            }
         }
         double used = firstHeader.Height;
         double headerBottom = firstHeader.Height;
@@ -122,7 +128,7 @@ internal static partial class ReportPaginator {
         }
 
         void StartPage(int horizontal = 1, bool restartNumbering = false, DataRow? record = null,
-            IReadOnlyList<ReportBand>? repeatedGroupHeaders = null) {
+            IEnumerable<ReportBand>? repeatedGroupHeaders = null) {
             EndPage();
             RequirePageAvailable();
             horizontalPage = horizontal;
@@ -152,6 +158,7 @@ internal static partial class ReportPaginator {
             if (nextHeader.Height > bodyBottom + 0.001) {
                 throw new ReportException("REPORT_BAND_OVERFLOW", "Page", "The page header and footer exceed the printable page area.");
             }
+            CheckUnderlay(nextHeader);
             Append(items, nextHeader, section, 0, scope, repeat: true);
             pageLines?.Record(nextHeader, 0);
             used = headerBottom = nextHeader.Height;
@@ -222,16 +229,28 @@ internal static partial class ReportPaginator {
             int column = 0;
             double rowHeight = 0;
             double gap = 0;
+            double labelHeight = 0;
+            DataRow? record = null;
             foreach (var detail in details.Measure(scope, width, measuringHeight, cancellationToken)) {
+                // All the sections for a record share a column. A blank
+                // section still reserves its authored space within the label.
+                if (column == 0 || !ReferenceEquals(detail.Record, record)) {
+                    if (column == columnsPerRow) PlaceRow();
+                    record = detail.Record;
+                    labelHeight = 0;
+                    column++;
+                }
                 flowSection?.Add(detail, scope, cancellationToken);
                 scope.SpendWork(1L + detail.Items.Count);
-                double left = column * columns.Pitch;
+                double left = (column - 1) * columns.Pitch;
                 foreach (var item in detail.Items) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    rowItems.Add(item with { Rectangle = item.Rectangle with { Left = item.Rectangle.Left + left } });
+                    rowItems.Add(item with { Rectangle = item.Rectangle with {
+                        Left = item.Rectangle.Left + left, Top = item.Rectangle.Top + labelHeight
+                    } });
                 }
-                rowHeight = Math.Max(rowHeight, detail.Height);
-                if (++column == columnsPerRow) PlaceRow();
+                labelHeight += detail.Height;
+                rowHeight = Math.Max(rowHeight, labelHeight);
             }
             if (column != 0) PlaceRow();
 
@@ -278,7 +297,7 @@ internal static partial class ReportPaginator {
                 }
                 var cut = continuation.Cuts[cutIndex - 1];
                 PaintPortion(cut.Height + continuation.TopOffset, cut.ItemCount);
-                StartPage(record: band.Record, repeatedGroupHeaders: band.RepeatedGroupHeaders);
+                StartPage(record: band.Record, repeatedGroupHeaders: continuation.GroupHeaders ?? band.RepeatedGroupHeaders);
             }
             PaintPortion(band.Height, band.Items.Count);
 
@@ -318,11 +337,6 @@ internal static partial class ReportPaginator {
             double gapAfterRows = following?.Gap ?? 0;
             double spaceAfterRows = gapAfterRows + followingBand.Height;
             int rows = matrix.RowCount(values);
-            if (matrix.Layout.KeepOnFirstPage && (!firstLogicalPage ||
-                used + matrix.HeaderHeight + rows * matrix.RowHeight + spaceAfterRows > bodyBottom + .001)) {
-                throw new ReportException("REPORT_CROSS_TAB_VERTICAL", matrix.Name,
-                    "The complete report-header matrix does not fit on the first page.");
-            }
             int start = 0;
             do {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -338,7 +352,7 @@ internal static partial class ReportPaginator {
                     throw new ReportException("REPORT_BAND_OVERFLOW", "Cross-tab", "The cross-tab row does not fit on the page.");
                 }
                 int tile = 1;
-                foreach (var columns in matrix.PageColumns(values, width)) {
+                foreach (var columns in matrix.PageColumns(values, width, cancellationToken)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     if (tile > 1) StartPage(tile);
                     if (used > top + 0.001 || top + matrix.HeaderHeight + count * matrix.RowHeight + spaceAfterRows > bodyBottom + 0.001) {

@@ -93,6 +93,48 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(date, text.ScalarValue);
     }
 
+    [Fact]
+    public void MarkedClockFieldsUseTheRunInstantForDateTimeAndNumericResults() {
+        var formulas = new[] {
+            Calculated("Stamp", "CurrentDateTime", CrystalSavedFieldType.DateTime, false, false, [], currentDate: true),
+            Calculated("Hour of day", "Hour(CurrentTime)", CrystalSavedFieldType.Number, false, false, [], currentDate: true),
+            Calculated("Seconds", "Formula = Timer", CrystalSavedFieldType.Number, false, false, [], currentDate: true, basicSyntax: true)
+        };
+        var program = Compile(DeclarativeDefinition(extraFormulas: formulas.SelectMany(field => field).ToArray()), promptLength: 16);
+        var instant = new DateTime(2026, 2, 1, 21, 12, 3);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, printDate: instant);
+        Assert.Equal(instant, program.ComputedFields[7].Expression!.Evaluate(scope, default));
+        Assert.Equal(21d, program.ComputedFields[8].Expression!.Evaluate(scope, default));
+        Assert.Equal(instant.TimeOfDay.TotalSeconds, program.ComputedFields[9].Expression!.Evaluate(scope, default));
+    }
+
+    [Fact]
+    public void RelativeDateRangesUseTheSuppliedPrintDateAndCountBothEndpoints() {
+        var formula = Calculated("Period",
+            "If Date(2024,2,29) In Last7Days And Date(2024,2,28) In Aged0To30Days Then 'current' Else 'other'",
+            CrystalSavedFieldType.String, false, false, [], currentDate: true);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
+        object? Evaluate(DateTime? date) => compiled.ComputedFields[7].Expression!.Evaluate(
+            ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, printDate: date), default);
+        Assert.Equal("current", Evaluate(new DateTime(2024, 3, 6, 23, 59, 59)));
+        Assert.Equal("other", Evaluate(new DateTime(2024, 3, 7)));
+        Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => Evaluate(null)).Code);
+    }
+
+    [Theory]
+    [InlineData("Hour(Time(-.2))", 19)]
+    [InlineData("Hour(TimeSerial(1,-180,0))", 22)]
+    [InlineData("Day(DateSerial(2024,3,0))", 29)]
+    [InlineData("DateDiff('m', Date(2024,1,1), Date(2023,12,31))", -1)]
+    [InlineData("DateDiff('ww', Date(2024,1,1), Date(2024,1,7))", 1)]
+    [InlineData("DatePart('q', CDate('2024-06-30'))", 2)]
+    public void CalendarFunctionsHonorSerialAndIntervalBoundaries(string source, int expected) {
+        var formula = Calculated("Period", source, CrystalSavedFieldType.Number, false, false, []);
+        var compiled = Compile(DeclarativeDefinition(extraFormulas: formula), promptLength: 16);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal((double)expected, compiled.ComputedFields[7].Expression!.Evaluate(scope, default));
+    }
+
     [Theory]
     [InlineData("2025,2,29,0,0,0")]
     [InlineData("2024,2,29,24,0,0")]

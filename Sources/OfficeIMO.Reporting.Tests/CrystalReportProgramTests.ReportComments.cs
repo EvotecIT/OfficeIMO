@@ -10,6 +10,28 @@ using OfficeIMO.Reporting.Rdl;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed partial class CrystalReportProgramTests {
+    [Fact]
+    public void OnlyTheHostCanSupplyTheFileLabelRefreshLocaleAndEnterpriseViewer() {
+        var formula = Calculated("Context", "Filename & ' ' & SelectionLocale & ' ' & CurrentCEUserName",
+            CrystalSavedFieldType.String, false, false, [], printPhase: true);
+        using var source = BlankSectionReport([.. DeclarativeDefinition(extraFormulas: formula),
+            .. RecordScopedPageLayout(includeReportHeader: false, includePageHeader: false, includeReportFooter: false,
+                displayedDetail: ("@Context", 7, false, null), pageHeight: 4500)]);
+        var report = CrystalReport.Load(source);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add((short)1, "Item");
+        var data = new ReportData(rows) { FileName = "A.rpt", SelectionLocale = "fr-CA", EnterpriseUser = new ReportUser("Team") };
+        data.Parameters.Set("LanguageCode", 11d);
+        var first = report.WithData(data);
+        data.FileName = "B.rpt";
+        data.EnterpriseUser = new ReportUser(id: 7);
+
+        var missing = Assert.Throws<ReportException>(() => report.WithData(data).CountPages());
+        Assert.Equal("REPORT_CONTEXT_MISSING", missing.Code);
+        var page = Assert.Single(first.Evaluate(ReportOutputs.Pdf, null, default).Pages);
+        Assert.Equal("A.rpt fr-CA Team", Assert.Single(page.Items.OfType<PlacedReportText>()).Value);
+    }
+
     [Theory]
     [InlineData("", 30d)]
     [InlineData("=North warehouse\r\nGround floor", 38d)]

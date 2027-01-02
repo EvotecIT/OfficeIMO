@@ -2,6 +2,11 @@ using System.Data;
 
 namespace OfficeIMO.Reporting.Model;
 
+/// <summary>Runs a linked calculation once per selected row, independently of page reflow.</summary>
+internal sealed record ReportLinkedNumber(
+    Func<ReportScope, CancellationToken, (double State, string Display)> Initialize,
+    Func<ReportScope, double, CancellationToken, (double State, double Display)> Update);
+
 /// <summary>Prepares each visible positioned child in the corresponding evaluated parent record scope.</summary>
 internal sealed class ReportPositionedSubreports {
     private readonly ReportLinkedDataPlan _links;
@@ -12,7 +17,7 @@ internal sealed class ReportPositionedSubreports {
 
     // A single detail placement contributes its selected rows in parent order.
     // Preparation freezes both the values printed by the child and the final total.
-    internal string? LinkedSumField { get; init; }
+    internal ReportLinkedNumber? LinkedNumber { get; init; }
 
     internal ReportPositionedSubreports(ReportLinkedDataPlan links,
         IEnumerable<(ReportSubreportItem Item, ReportDocument Definition)> children,
@@ -78,16 +83,18 @@ internal sealed class ReportPositionedSubreports {
             ValidateLayout(item, definition, scope);
         }, (request, requestToken) => _savedData?.TryGetValue(request.Site, out var saved) == true ? saved
             : options.SubreportResolver?.Invoke(request, requestToken), footprint.Rows, footprint.Cells, token);
-        double? total = LinkedSumField is null ? null : 0d;
         try {
+            token.ThrowIfCancellationRequested();
+            var initial = LinkedNumber?.Initialize(scope, token);
+            double state = initial?.State ?? 0d;
             foreach (var input in inputs) {
                 token.ThrowIfCancellationRequested();
                 var (item, definition) = _children[input.Request.Site];
                 var row = input.Request.DetailRowIndex is int index ? rows[index] : null;
                 bands.Add((item.Site, row), MeasureChild(item, definition, _placements[item.Site].Dataset, input,
-                    item.PrintableWidth(_parentWidth), scope, LinkedSumField, ref total, token));
+                    item.PrintableWidth(_parentWidth), scope, LinkedNumber, ref state, token));
             }
-            return new ReportPreparedSubreports(_children.Keys, rows.FirstOrDefault()?.Table, bands, total);
+            return new ReportPreparedSubreports(_children.Keys, rows.FirstOrDefault()?.Table, bands, initial.HasValue ? (initial.Value.Display, state) : null);
         } finally {
             foreach (var input in inputs) input.Dispose();
         }
@@ -141,32 +148,31 @@ internal sealed class ReportPositionedSubreports {
     }
 
     private static ReportBand MeasureChild(ReportSubreportItem item, ReportDocument definition, ReportDataset dataset,
-        ReportSubreportData input, double width, ReportScope parent, string? sumField, ref double? total,
+        ReportSubreportData input, double width, ReportScope parent, ReportLinkedNumber? number, ref double state,
         CancellationToken token) {
         var tables = new Dictionary<string, DataTable>(StringComparer.Ordinal) { [dataset.Name] = input.Rows };
         int remainingWork = parent.RemainingWork;
         var scope = ReportScope.Root(tables, parent.Culture, remainingWork, printDate: parent.PrintDate,
-            parameters: input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt);
+            parameters: input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt, printTimeZone: parent.PrintTimeZone,
+            context: parent.Context);
         var records = dataset.Execution?.Evaluate(input.Rows, scope, token);
         using var evaluatedTable = records?.Table;
         if (records is not null) {
             tables[dataset.Name] = records.Table;
             var evaluated = new Dictionary<string, ReportEvaluatedRecords>(StringComparer.Ordinal) { [dataset.Name] = records };
             scope = ReportScope.Root(tables, parent.Culture, scope.RemainingWork, evaluated, parent.PrintDate,
-                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt);
+                input.Request.Parameters, dataRefreshedAt: parent.RefreshedAt, printTimeZone: parent.PrintTimeZone,
+                samples: scope.Samples, context: parent.Context);
         }
-        if (sumField is not null) {
+        scope = scope.WithOrientation(parent.Landscape);
+        if (number is not null) {
             var values = new Dictionary<DataRow, double>();
             foreach (var row in scope.Dataset(dataset.Name)) {
                 token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
-                if (row[sumField] is not double amount || total is not double previous
-                    || double.IsNaN(previous + amount) || double.IsInfinity(previous + amount)) {
-                    throw new ReportException("REPORT_SUBREPORT_TOTAL", sumField,
-                        "The linked sum requires finite, non-null numbers and a finite total.");
-                }
-                total = previous + amount;
-                values.Add(row, total.Value);
+                var result = number.Update(scope.WithRecord(row), state, token);
+                state = result.State;
+                values.Add(row, result.Display);
             }
             scope.BindLinkedValues(values);
         }
@@ -217,6 +223,10 @@ internal sealed class ReportPositionedSubreports {
                 token.ThrowIfCancellationRequested();
                 scope.SpendWork(1);
                 rules?.Record(band, height);
+                // An inline continuation can split only between independent bands.
+                // Repeated child headers and bands that share space need their own paginator.
+                if (band.RepeatedGroupHeaders is not null || band.KeepHeight > band.Height || band.UnderlayBottom > 0)
+                    cuts = null;
                 if (isBody && band.Height > 0) {
                     // Keep the entire one-time heading with the first printable body band.
                     if (hasBodyContent) cuts?.Add(new ReportBandCut(height, items.Count));

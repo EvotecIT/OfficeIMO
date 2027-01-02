@@ -3,18 +3,13 @@ using TokenKind = OfficeIMO.Reporting.Crystal.CrystalFormulaTokens.TokenKind;
 
 namespace OfficeIMO.Reporting.Crystal;
 
-/// <summary>Recognizes the qualified character-count loop after native compilation validates its syntax and bindings.</summary>
-internal sealed class CrystalCharacterCountPattern {
-    private readonly CrystalFormulaTokens _tokens;
-    private CrystalFormulaTokens.Token _current;
+/// <summary>Qualifies editable character counting for RDL from the already bound formula tokens.</summary>
+internal sealed class CrystalCharacterCountExport(IReadOnlyList<CrystalFormulaTokens.Token> tokens) {
+    private int _index;
+    private CrystalFormulaTokens.Token _current => tokens[_index];
 
-    private CrystalCharacterCountPattern(string name, string source) {
-        _tokens = new CrystalFormulaTokens(source, name);
-        _current = _tokens.Read();
-    }
-
-    internal static ReportExpressionDefinition.CharacterCount? Match(string name, string source, string field) =>
-        new CrystalCharacterCountPattern(name, source).ReadCount(field);
+    internal static ReportExpressionDefinition.CharacterCount? Match(IReadOnlyList<CrystalFormulaTokens.Token> tokens, string field) =>
+        new CrystalCharacterCountExport(tokens).ReadCount(field);
 
     private ReportExpressionDefinition.CharacterCount? ReadCount(string field) {
         if (!BeginLocal(out string index) || !EndZeroLocal() ||
@@ -40,7 +35,7 @@ internal sealed class CrystalCharacterCountPattern {
         }
 
         return EndBlock() && Take(";") && Take(count) && _current.Kind == TokenKind.End
-            ? new ReportExpressionDefinition.CharacterCount(field, character, CrystalLocalNumberFormula.MaximumLoopChecks - 1)
+            ? new ReportExpressionDefinition.CharacterCount(field, character, CrystalDeclarativeFormula.MaximumLoopChecks - 1)
             : null;
     }
 
@@ -72,5 +67,5 @@ internal sealed class CrystalCharacterCountPattern {
         return true;
     }
 
-    private void Advance() => _current = _tokens.Read();
+    private void Advance() => _index++;
 }

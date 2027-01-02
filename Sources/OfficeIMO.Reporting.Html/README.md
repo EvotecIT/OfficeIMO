@@ -24,6 +24,10 @@ filled.SaveAsHtml("Sales.html");
 filled.SaveAsHtml("Reading.html", new ReportHtmlExportOptions { Layout = ReportHtmlLayout.Responsive });
 ```
 
-`Pages`, the default, keeps the printed pages. `Responsive` adapts to the window and leaves out page numbers and drawn lines. Both write one self-contained file.
+`Pages`, the default, keeps the printed pages. `Responsive` adapts to the window. Both write one self-contained file.
+
+For a grouped Crystal cross-tab with intact headings and blank surrounding bands, `Responsive` shows a scrollable table with separate rows for the sum and average. Print the same file to use the original page layout, including page breaks, borders and blank space. Select the report's page size in the browser print dialog.
+
+Other reading views can omit page numbers, drawn lines and exact positions. Check the returned diagnostics or set `LossPolicy = OfficeLossPolicy.Fail` to require the layout to survive the export.
 
 See the [OfficeIMO.Reporting README](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md) for what renders today, parameters and the other formats.

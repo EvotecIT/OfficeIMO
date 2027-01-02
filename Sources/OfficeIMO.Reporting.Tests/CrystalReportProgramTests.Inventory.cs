@@ -9,7 +9,7 @@ public sealed partial class CrystalReportProgramTests {
             .. Record(0x64, Word(11), new byte[3]),
             .. Field("Region", CrystalSavedFieldType.String),
             .. InventoryInput("Region", 0, 11, descriptions: true),
-            .. InventoryInput("Territories", 1, 11, multiple: true, lookup: "Items.Region"),
+            .. InventoryInput("Territories", 1, 11, multiple: true, lookup: "Items.Region", prompt: "Wybierz język"),
             .. InventoryInput("Customer codes", 2, 6, multiple: true),
             .. InventoryInput("As of", 3, 9),
             .. InventoryInput("Count", 4, 6, command: true)
@@ -22,13 +22,30 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(new[] { ("E", "East"), ("W", "West") },
             inputs[0].Choices.Select(item => (Assert.IsType<string>(item.Value), item.Label)));
         Assert.True(inputs[1].AllowsMultipleValues && inputs[1].RestrictsToChoices);
+        Assert.Equal("Wybierz język", inputs[1].Prompt);
+        Assert.Equal("Items.Region", inputs[1].LookupField);
+        Assert.Null(inputs[0].LookupField);
         Assert.True(inputs[2].AllowsMultipleValues);
         Assert.Empty(inputs[2].Choices);
         Assert.Equal(typeof(double), inputs[2].ValueType);
         Assert.True(inputs[3].IsDateOnly && !inputs[3].AllowsRange);
         Assert.Equal(typeof(DateTime), inputs[3].ValueType);
         Assert.False(inputs[4].AllowsMultipleValues);
+        Assert.True(inputs[4].IsCommandParameter);
+        Assert.All(inputs.Take(4), parameter => Assert.False(parameter.IsCommandParameter));
         Assert.All(inputs, input => Assert.False(input.IsOptional));
+    }
+
+    [Fact]
+    public void ReadParametersListsTheChoicesOfAYesOrNoParameter() {
+        using var report = BlankSectionReport([.. Record(0x64, Word(14), new byte[3]),
+            .. InventoryInput("Pokaż zamówienia", 0, 8, tail: 4)]);
+
+        var input = Assert.Single(CrystalReport.ReadParameters(report));
+
+        Assert.Equal("Pokaż zamówienia", input.Name);
+        Assert.Equal(typeof(bool), input.ValueType);
+        Assert.Equal([(true, "Tak"), (false, "Nie")], input.Choices.Select(item => (Assert.IsType<bool>(item.Value), item.Label)));
     }
 
     [Fact]
@@ -43,6 +60,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.False(inputs[0].IsDateOnly);
         Assert.Equal(typeof(double), inputs[1].ValueType);
         Assert.All(inputs, input => Assert.False(input.IsOptional));
+        Assert.All(inputs, input => Assert.True(input.IsCommandParameter));
         source.Position = 0;
         var error = Assert.Throws<NotSupportedException>(() => CrystalReport.Load(source));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.IsType<ReportException>(error.InnerException).Code);
@@ -198,9 +216,10 @@ public sealed partial class CrystalReportProgramTests {
         bool numericChoice = type == 6 && (descriptions || suggestions);
         bool timestamp = type == 15 && modern;
         bool textChoices = text && caption is null;
-        int choiceCount = textChoices ? 2 : numericChoice ? 1 : 0;
+        bool flagChoices = type == 8;
+        int choiceCount = textChoices || flagChoices ? 2 : numericChoice ? 1 : 0;
         bool procedure = name.StartsWith("@", StringComparison.Ordinal);
-        byte width = type == 9 ? (byte)4 : (byte)8;
+        byte width = type switch { 8 => 2, 9 => 4, _ => 8 };
         byte[] limits = type switch {
             7 when modern => new byte[16],
             6 or 7 => [71, 239, 255, 255, 224, 0, 0, 0, 199, 239, 255, 255, 224, 0, 0, 0],
@@ -210,14 +229,14 @@ public sealed partial class CrystalReportProgramTests {
         var parameter = Record(0x007a, Record(0x0071, Name(name), text
                 ? [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254]
                 : [type, 0, width, 0, 0, 0, 1, 0, 0, 0, 0, width]),
-            Word(ordinal), Name(command || modern ? "" : prompt), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
-            [type], Word(choiceCount), textChoices ? [.. Dword(2), .. Name("E"), .. Dword(2), .. Name("W")] : numericChoice ? NumberChoice(12) : [],
+            Word(ordinal), FormulaSource(command || modern ? "" : prompt), Word(0), Reference(lookup, 0, lookup == "" ? 0xffff : 0),
+            [type], Word(choiceCount), textChoices ? [.. Dword(2), .. Name("E"), .. Dword(2), .. Name("W")] : flagChoices ? [.. Dword(2), .. Word(1), .. Dword(2), .. Word(0)] : numericChoice ? NumberChoice(12) : [],
             Word(0), limits, [0, 0, 0, 1, 0], Enumerable.Repeat(byte.MaxValue, timestamp ? 16 : 32).ToArray(),
             timestamp ? [.. Dword(0x24d9aa), .. Dword(seconds), .. Dword(0x24d9aa), .. Dword(0)] : [],
             [command ? (byte)2 : (byte)0], Word(procedure || (modern && multiple) ? 1 : 0), Word(choiceCount > 0 && !suggestions ? 1 : 0), Word(multiple ? 1 : 0),
             Word(range ? 0 : 1), Word(range ? 1 : 0), new byte[4], Word(modern ? 1 : 0), Name(caption ?? name), [0, 0, 0, 0, descriptions ? (byte)1 : (byte)0,
                 multiple && !text && !modern ? (byte)1 : (byte)0, 0, 0],
-            textChoices ? [.. Name("East"), .. Name("West")] : numericChoice ? Name("Year") : [], [0], Name(lookup),
+            textChoices ? [.. Name("East"), .. Name("West")] : flagChoices ? [.. Name("Tak"), .. Name("Nie")] : numericChoice ? Name("Year") : [], [0], Name(lookup),
             Name("crobj://{11111111-2222-2222-2222-222222222222}"), modern ? [0, 0, 0, multiple ? (byte)1 : (byte)0] : new byte[tail ?? (procedure ? 4 : 2)]);
         parameter[3] = 1;
         return parameter;

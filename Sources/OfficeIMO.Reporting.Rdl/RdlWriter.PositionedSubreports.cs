@@ -4,10 +4,17 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Rdl;
 
 internal sealed partial class RdlWriter {
-    private static void RejectPageHeaderSubreports(ReportDocument definition) {
-        if (definition.PositionedSubreports?.Invocations().FirstOrDefault(child => child.Item.Site.Band == ReportBandKind.PageHeader).Item is { } item) {
-            throw new ReportException("RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT", item.Site.ObjectName,
-                "An editable RDL page header cannot contain a subreport object.");
+    private static void CheckEditableSubreports(ReportDocument definition) {
+        if (definition.PositionedSubreports is not { } subreports) return;
+        foreach (var (_, item, _) in subreports.Invocations()) {
+            if (item.ExpandedFromOnDemand) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_ON_DEMAND", item.Site.ObjectName,
+                    "Static expansion cannot preserve an interactive on-demand subreport in editable RDL.");
+            }
+            if (item.Site.Band == ReportBandKind.PageHeader) {
+                throw new ReportException("RDL_EXPORT_CRYSTAL_PAGE_HEADER_SUBREPORT", item.Site.ObjectName,
+                    "An editable RDL page header cannot contain a subreport object.");
+            }
         }
     }
 

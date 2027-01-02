@@ -155,8 +155,9 @@ public sealed partial class CrystalReportProgramTests {
     [InlineData("ToText(CurrentFieldValue, 2)", "1,234.50 EUR")]
     [InlineData("ToText(CurrentFieldValue, 0, '')", "1235 EUR")]
     [InlineData("ToText(CurrentFieldValue, 2, ' ')", "1 234.50 EUR")]
-    public void NumericDisplayFormatsCurrentValueWithoutChangingTheDataset(string format, string display) {
-        using var source = NativeDisplayReport(numeric: true, currentNumber: format);
+    [InlineData("Dim amount As Number\namount = CurrentFieldValue\nFormula = CStr(amount, 2)", "1,234.50 EUR", true)]
+    public void NumericDisplayFormatsCurrentValueWithoutChangingTheDataset(string format, string display, bool basic = false) {
+        using var source = NativeDisplayReport(numeric: true, currentNumber: format, basic: basic);
         var definition = CrystalReport.Load(source);
         using var rows = definition.CreateDataTable("Records");
         var data = rows.NewRow();
@@ -203,8 +204,32 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(2, Assert.Single(result.Tables).Rows.Count);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void PrintConditionsCannotResampleACalculatedValueThroughAnAlias(bool currentField) {
+        byte[] properties = [.. Reference("@Object_Visibility", 1, 9), .. UnsetTextReferences(13)];
+        byte[] formulas = [
+            .. Calculated("Sample", "If {Items.Code} <> 0 Then Rnd() Else 0", CrystalSavedFieldType.Number,
+                false, true, [Reference("Items.Code", 0, 0)]),
+            .. Calculated("Alias", "{@Sample}", CrystalSavedFieldType.Number, false, true, [Reference("@Sample", 1, 7)]),
+            .. (currentField ? PrintCondition("Object_Visibility", 22, "CurrentFieldValue = 0", [])
+                : PrintCondition("Object_Visibility", 22, "{@Alias} = 0", [Reference("@Alias", 1, 8)], 1))
+        ];
+        using var source = BlankSectionReport([
+            .. DeclarativeDefinition(codeType: CrystalSavedFieldType.Number, extraFormulas: formulas),
+            .. RecordScopedPageLayout(includeReportFooter: false, includePageHeader: false,
+                displayedDetail: currentField ? ("@Alias", 8, true, properties) : ("@Price", 2, true, properties))
+        ]);
+        var report = CrystalReport.Load(source);
+        report.Compile(ReportOutputs.ExcelData);
+        var failure = Assert.Throws<ReportException>(() => report.Compile(ReportOutputs.Pdf));
+        Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", failure.Code);
+        Assert.Contains(currentField ? "Unstable calculated field" : "stable across layout passes", failure.Message);
+    }
+
     private static MemoryStream NativeDisplayReport(bool numeric, int conditionSlot = 10, bool suppressBlankDetail = false,
-        bool suppressRawZero = false, string? currentNumber = null, bool summary = false) {
+        bool suppressRawZero = false, string? currentNumber = null, bool summary = false, bool basic = false) {
         byte[] metadata = numeric ? [11, 0, 152, 0, 0, 0, 1, 0, 0, 0, 1, 48] : [11, 0, 255, 0, 0, 0, 1, 0, 0, 1, 255, 254];
         byte[] flags = new byte[18];
         flags[1] = 1;
@@ -218,7 +243,8 @@ public sealed partial class CrystalReportProgramTests {
         if (currentNumber is not null) {
             metadata = [11, 0, 140, 0, 0, 0, 1, 0, 0, 0, 1, 24];
             flags[15] = 1;
-            formula = currentNumber + " + ' ' + {Items.Label}";
+            if (basic) flags[14] = 1;
+            formula = currentNumber + (basic ? " & \" \" & {Items.Label}" : " + ' ' + {Items.Label}");
             dependencies = Reference("Items.Label", 0, 1);
         }
         byte[] condition = Record(0x0077, Record(0x0076, Record(0x0071, Name("Display_String"), metadata),

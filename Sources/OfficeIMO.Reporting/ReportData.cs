@@ -49,6 +49,16 @@ public sealed class ReportData {
     /// <summary>Gets or sets the time zone used for print date and time fields. The default is UTC.</summary>
     public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
 
+    /// <summary>The file name or path the host allows formulas to display. The engine never opens it or infers it from the input.</summary>
+    public string? FileName { get; set; }
+
+    /// <summary>The locale label used when the rows were selected. It can differ from the formatting culture.</summary>
+    public string? SelectionLocale { get; set; }
+
+    /// <summary>Values the host allows report formulas to read about the viewer. Omit any value that should remain private.</summary>
+    /// <remarks>No account information is read from the machine.</remarks>
+    public ReportUser? EnterpriseUser { get; set; }
+
     /// <summary>Gets or sets the maximum total rows one evaluation may read.</summary>
     public int MaxRows { get; set; } = 100_000;
 
@@ -111,6 +121,7 @@ public sealed class ReportData {
     internal ReportData Snapshot(IReadOnlyList<ReportDataset> datasets) {
         var copy = new ReportData {
             Parameters = Parameters.Clone(), PrintDate = PrintDate, RefreshedAt = RefreshedAt, TimeZone = TimeZone,
+            FileName = FileName, SelectionLocale = SelectionLocale, EnterpriseUser = EnterpriseUser,
             MaxRows = MaxRows, MaxCells = MaxCells, MaxWork = MaxWork, MaxPages = MaxPages, Culture = Culture, SubreportResolver = SubreportResolver
         };
         var resolved = Resolve(datasets, requireAll: false).Tables;
@@ -134,4 +145,11 @@ public sealed class ReportData {
         }
         return copy;
     }
+}
+
+// Keep these immutable values with each prepared run. No host paths or identities are resolved here.
+internal readonly struct ReportFormulaContext(ReportData source) {
+    internal string? FileName { get; } = source.FileName;
+    internal string? SelectionLocale { get; } = source.SelectionLocale;
+    internal ReportUser? EnterpriseUser { get; } = source.EnterpriseUser;
 }

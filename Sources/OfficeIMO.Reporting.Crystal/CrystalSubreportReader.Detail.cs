@@ -26,12 +26,12 @@ internal sealed partial class CrystalSubreportReader {
         }
     }
 
-    private int ReadLinkedVisibility(CrystalRecordReader wrapper, ReportBandKind band, bool fieldSelection = false) {
+    private int ReadLinkedVisibility(CrystalRecordReader wrapper, ReportBandKind band, bool allowFieldSelection = false) {
         var properties = wrapper.ReadRecord(0x00fe, Schema);
         bool footer = band == ReportBandKind.ReportFooter;
-        Require(properties.Matches([(byte)(footer ? 2 : 4), 0, (byte)(footer ? 0 : 1), 0, 1, 0, fieldSelection ? (byte)1 : (byte)0, 0, 1, 0, 0, 0, 0, 0, 1,
-            .. new byte[8], 255, 255, 255, 255, 0, 1, .. new byte[9], 1, .. new byte[14]]), "Linked subreport section attributes");
-        if (fieldSelection) {
+        Require(CrystalSectionProperties.TryReadLinked(properties, area: false, footer, allowFieldSelection, out var style),
+            "Linked subreport section attributes");
+        if (style.Visible == 1) {
             RequireUnsetDetailReferences(wrapper, 14);
             return -1;
         }
@@ -43,8 +43,7 @@ internal sealed partial class CrystalSubreportReader {
 
     private void ValidateDetailArea(CrystalRecordReader wrapper) {
         var properties = wrapper.ReadRecord(0x00fe, Schema);
-        Require(properties.Matches([4, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-            255, 255, 255, 255, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+        Require(CrystalSectionProperties.TryReadLinked(properties, area: true, footer: false, allowFieldSelection: false, out _),
             "Detail subreport area attributes");
         RequireUnsetDetailReferences(wrapper, 14);
     }
@@ -88,7 +87,7 @@ internal sealed partial class CrystalSubreportReader {
             Require(field.Pool == 0 && fields.Add(field.Name), "Linked formula dependency");
             AddParentField(field.Name, field.Ordinal, acceptsNumber: suppress);
         }
-        string source = formula.Body.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, allowFormulaWhitespace: true);
+        string source = formula.Body.ReadName(_limits.MaxTextCharacters, ref _remainingCharacters, utf8Text: true);
         Require(ReadLinkedFormulaAttributes(formula.Body, suppress, band)
             && formula.Wrapper.Matches([0, 0, 0, 0]), "Linked formula attributes");
         var unused = new HashSet<string>(fields, StringComparer.Ordinal);

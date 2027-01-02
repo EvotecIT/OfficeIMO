@@ -5,7 +5,8 @@ namespace OfficeIMO.Reporting.Crystal;
 internal sealed record CrystalComputedField(string Name, CrystalSavedFieldType Type, ReportExpression? Expression,
     string? UnavailableReason = null) {
     internal CrystalMissingFormulaField? MissingField { get; init; }
-    internal bool IsPrintCounter { get; init; }
+    internal CrystalDeclarativeFormula? PrintProgram { get; init; }
+    internal bool IsPrintCounter => PrintProgram?.Definition is ReportExpressionDefinition.DetailRecordNumber;
 }
 
 internal sealed record CrystalMissingFormulaField(string Name, int Depth = 1,

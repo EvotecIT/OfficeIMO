@@ -45,6 +45,11 @@ public sealed class CrystalReportLoadOptions {
     /// <summary>Gets or sets whether the report uses the rows saved in the file instead of rows you supply. Needs <see cref="FormatKey"/>.</summary>
     public bool UseSavedData { get; set; }
 
+    /// <summary>Expand supported on-demand subreports as ordinary static content during page output.</summary>
+    /// <remarks>Off by default. Page output can request each expanded child's data from the host.
+    /// Reading the definition or exporting only the parent table never evaluates the child.</remarks>
+    public bool ExpandOnDemandSubreports { get; set; }
+
     /// <summary>Gets or sets the maximum report file size in bytes. The default is 64 MiB; values above 2 GiB are capped there.</summary>
     public long MaxInputBytes { get; set; } = LegacyImportLimits.DefaultMaxInputBytes;
 
@@ -62,7 +67,7 @@ public sealed class CrystalReportLoadOptions {
 
     /// <summary>Creates an independent copy of these settings, including <see cref="Limits"/>.</summary>
     public CrystalReportLoadOptions Clone() => new() {
-        OnReport = OnReport,
+        OnReport = OnReport, ExpandOnDemandSubreports = ExpandOnDemandSubreports,
         FormatKey = _formatKey, UseSavedData = UseSavedData, MaxInputBytes = MaxInputBytes, Limits = Limits?.Clone(), DefaultMargin = DefaultMargin,
         DefaultPaperSize = DefaultPaperSize, SubstitutePrinterFonts = SubstitutePrinterFonts
     };

@@ -66,13 +66,26 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Theory]
+    [InlineData("Local NumberVar x; If {Items.Code} > 1 Then x := 1; x", 0d)]
+    [InlineData("Local NumberVar x := {Items.Code}; x := 1; x", 1d)]
+    public void LocalNumbersResetUnassignedValuesAndKeepTheLastAssignment(string source, double whenZero) {
+        var program = ReadTotalSlots(Calculated("Ratio", source, CrystalSavedFieldType.Number,
+            false, true, [Reference("Items.Code", 0, 0)]));
+        var expression = program.ComputedFields[7].Expression!;
+        using var rows = new DataTable();
+        rows.Columns.Add("Items.Code", typeof(short));
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(1d, expression.Evaluate(scope.WithRecord(rows.Rows.Add((short)2)), default));
+        Assert.Equal(whenZero, expression.Evaluate(scope.WithRecord(rows.Rows.Add((short)0)), default));
+        Assert.Null(expression.Evaluate(scope.WithRecord(rows.Rows.Add(DBNull.Value)), default));
+    }
+
+    [Theory]
     [InlineData("Local NumberVar x := x; x")]
     [InlineData("Local NumberVar x := {Items.Code}; Local NumberVar X := 1; x")]
-    [InlineData("Local NumberVar x; If {Items.Code} > 1 Then x := 1; x")]
     [InlineData("Local NumberVar x; If {Items.Code} > 1 Then x := 1 Else y := 2; x")]
-    [InlineData("Local NumberVar x := {Items.Code}; x := 1; x")]
     [InlineData("Local NumberVar x := 'bad'; x")]
-    public void LocalNumbersRejectPartialOrAmbiguousAssignments(string source) {
+    public void LocalNumbersRejectUndeclaredDuplicateOrMistypedAssignments(string source) {
         var failure = Assert.Throws<ReportException>(() => ReadTotalSlots(Calculated("Ratio", source, CrystalSavedFieldType.Number,
             false, true, [Reference("Items.Code", 0, 0)])));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);

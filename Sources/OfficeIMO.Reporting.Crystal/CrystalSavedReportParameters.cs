@@ -51,8 +51,10 @@ internal static class CrystalSavedReportParameters {
         }
         var header = records.ReadRecord(0x0030, 0x0701);
         Require(header.ReadUInt16() == 1 && header.ReadUInt16() == parameters.Count && bindings.Count == parameters.Count
-            && (!singleCommandProfile || (parameters.Count == 1 && (bindings[0].IsCommand || fixedSelection is not null)))
+            && (!singleCommandProfile || bindings.Any(item => item.IsCommand) || (parameters.Count == 1 && fixedSelection is not null))
             && header.Matches(new byte[12]), "The saved parameter count or scope differs from the report definition.");
+        // Two or more parameters always carry the complete value records of a mixed capture.
+        singleCommandProfile &= parameters.Count == 1;
         var bindingOrdinals = new Dictionary<int, int>(bindings.Count);
         for (int ordinal = 0; ordinal < bindings.Count; ordinal++) {
             token.ThrowIfCancellationRequested();
@@ -80,7 +82,7 @@ internal static class CrystalSavedReportParameters {
             Require(parameter.AcceptsValue(scalar) && value.ReadUInt16() == 0 && value.ReadUInt16() == 0 && value.ReadUInt16() == 1,
                 "The saved parameter value or its scalar markers are unsupported.");
             int promptingInfo = value.ReadUInt16();
-            Require(promptingInfo == 0 || (promptingInfo == 1 && (scalar is double || linkedProfile || mixedRoot)),
+            Require(promptingInfo == 0 || (promptingInfo == 1 && (scalar is double or bool || linkedProfile || mixedRoot)),
                 "The saved parameter has unsupported prompt metadata.");
             Require(promptingInfo == 1 || (!displayPair && linkedValues is null), "The saved parameter requires prompt confirmation.");
             if (promptingInfo == 1) ReadPromptMirror(value, scalar, limits.MaxTextCharacters, ref remainingCharacters);
@@ -152,11 +154,17 @@ internal static class CrystalSavedReportParameters {
 
     private static object ReadScalar(CrystalRecordReader value, ReportParameter parameter, bool readText,
         int characterLimit, ref int remainingCharacters) {
-        var type = readText ? CrystalSavedFieldType.String : CrystalSavedFieldType.Number;
-        Require(parameter.ValueType == (readText ? typeof(string) : typeof(double))
+        bool readFlag = parameter.ValueType == typeof(bool);
+        var type = readText ? CrystalSavedFieldType.String : readFlag ? CrystalSavedFieldType.Boolean : CrystalSavedFieldType.Number;
+        Require(parameter.ValueType == (readText ? typeof(string) : readFlag ? typeof(bool) : typeof(double))
             && value.ReadNarrow() == (int)type && value.ReadUInt16() == 0 && value.ReadUInt16() == 1,
             "The saved parameter is outside the qualified scalar profile.");
         int length = value.ReadInt32();
+        if (readFlag) {
+            int flag = length == sizeof(ushort) ? value.ReadUInt16() : -1;
+            Require(flag is 0 or 1, "The saved yes or no parameter has an unsupported value.");
+            return flag == 1;
+        }
         if (!readText) {
             Require(length == 8, "The saved numeric parameter has an unsupported width.");
             return value.ReadNumberInHundredths();
@@ -188,6 +196,7 @@ internal static class CrystalSavedReportParameters {
             var scalar = OnlyChild(values, "Value");
             string? mirror = ReadScalarText(scalar, "Value");
             bool agrees = capturedValue is string text ? string.Equals(mirror, text, StringComparison.Ordinal)
+                : capturedValue is bool flag ? mirror == (flag ? "true" : "false")
                 : double.TryParse(mirror, NumberStyles.Float, CultureInfo.InvariantCulture, out double mirrored)
                   && mirrored == (double)capturedValue;
             Require(root?.Name == PromptNamespace + "CRMetaObjects" &&

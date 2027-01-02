@@ -80,7 +80,7 @@ internal static class ReportRecordAggregates {
         }
     }
 
-    private struct NumberSummary {
+    internal struct NumberSummary {
         private double _value;
         private double _origin;
         private double _scale;
@@ -94,7 +94,8 @@ internal static class ReportRecordAggregates {
         internal void Add(double number, ReportSummaryOperation operation) {
             if (++Count == 1) {
                 _origin = number;
-                _value = operation == ReportSummaryOperation.SampleStandardDeviation ? 0 : number;
+                _value = operation is ReportSummaryOperation.SampleStandardDeviation or ReportSummaryOperation.PopulationStandardDeviation
+                    or ReportSummaryOperation.SampleVariance or ReportSummaryOperation.PopulationVariance ? 0 : number;
                 _sumDivisor = 1;
                 return;
             }
@@ -105,17 +106,29 @@ internal static class ReportRecordAggregates {
                     AddToMean(number);
                     break;
                 case ReportSummaryOperation.SampleStandardDeviation:
+                case ReportSummaryOperation.PopulationStandardDeviation:
+                case ReportSummaryOperation.SampleVariance:
+                case ReportSummaryOperation.PopulationVariance:
                     AddDeviation(number);
                     break;
+                default: throw new InvalidOperationException("The operation requires a different aggregate.");
             }
         }
 
         internal double Value(ReportSummaryOperation operation) => operation switch {
             ReportSummaryOperation.Average => FinishMean(),
-            ReportSummaryOperation.SampleStandardDeviation =>
-                _scale * (Math.Sqrt(_scaledSquares / (Count - 1)) * (_quarterUnits ? 4 : 1)),
-            _ => _value
+            ReportSummaryOperation.SampleStandardDeviation => Deviation(Count - 1),
+            ReportSummaryOperation.PopulationStandardDeviation => Deviation(Count),
+            ReportSummaryOperation.SampleVariance => Square(Deviation(Count - 1)),
+            ReportSummaryOperation.PopulationVariance => Square(Deviation(Count)),
+            ReportSummaryOperation.Minimum or ReportSummaryOperation.Maximum => _value,
+            _ => throw new InvalidOperationException("The operation requires a different aggregate.")
         };
+
+        private double Deviation(int divisor) =>
+            _scale * (Math.Sqrt(_scaledSquares / divisor) * (_quarterUnits ? 4 : 1));
+
+        private static double Square(double value) => value * value;
 
         private void AddToMean(double number) {
             double term = number / _sumDivisor;

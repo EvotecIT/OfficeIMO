@@ -6,6 +6,69 @@ using OfficeIMO.Reporting.Model;
 namespace OfficeIMO.Reporting.Tests;
 
 public sealed class CrystalLocalFormulaTests {
+    internal static CrystalDeclarativeFormula Compile(string name, string source, string field) =>
+        CrystalDeclarativeFormula.Compile(name, source, CrystalSavedFieldType.Number, (symbol, kind) =>
+            symbol == field && kind == CrystalDeclarativeFormula.ReferenceKind.Field
+                ? new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.String, true,
+                    (scope, _) => scope.CurrentRecordField(field), Definition: new ReportExpressionDefinition.FormulaField(field),
+                    IsDatabaseField: true)
+                : throw new InvalidOperationException());
+
+
+    [Fact]
+    public void LocalAddressFieldsAndRandomSequencesUseOnlyDataFromTheRun() {
+        static CrystalDeclarativeFormula Parse(string source, CrystalSavedFieldType type) =>
+            CrystalDeclarativeFormula.Compile("Expression", source, type, (_, _) => throw new InvalidOperationException());
+        static ReportScope Scope(DateTime? instant = null) =>
+            ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, printDate: instant);
+        var instant = new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc);
+        var path = Parse("ExchGetPath('/o=Org/cn=One')", CrystalSavedFieldType.String);
+        Assert.Null(path.Evaluate(Scope(), default));
+        Assert.Equal("cn=Top/cn=Team", Parse("ExchGetPath('/o=Org/cn=Top/cn=Team/cn=Box')",
+            CrystalSavedFieldType.String).Evaluate(Scope(), default));
+        Assert.Equal("box/team", Parse("ExchGetId('p=Org; o=Site; dda:ms=box/team')",
+            CrystalSavedFieldType.String).Evaluate(Scope(), default));
+        var random = Parse("Rnd()", CrystalSavedFieldType.Number);
+        var repeat = Parse("Rnd(0)", CrystalSavedFieldType.Number);
+        var run = Scope(instant);
+        var first = random.Evaluate(run, default);
+        Assert.Equal(first, repeat.Evaluate(run, default));
+        Assert.Equal(first, random.Evaluate(Scope(instant), default));
+        var resumed = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000, samples: run.Samples);
+        Assert.Equal(first, repeat.Evaluate(resumed, default));
+        Assert.Equal(random.Evaluate(run, default), random.Evaluate(resumed, default));
+        Assert.Equal("REPORT_PRINT_DATE_MISSING", Assert.Throws<ReportException>(() => random.Evaluate(Scope(), default)).Code);
+    }
+
+    [Fact]
+    public void SkippedDeclarationsAndLoopCountersCannotEscapeAsValues() {
+        static CrystalDeclarativeFormula Basic(string body) => CrystalDeclarativeFormula.Compile("Result", body,
+            CrystalSavedFieldType.Number, (_, _) => throw new InvalidOperationException(), basicSyntax: true);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        foreach (var use in new[] { "vals(1) = 4", "ReDim Preserve vals(2)" }) {
+            var formula = Basic($"If False Then\nDim vals(1) As Number\nEnd If\n{use}\nFormula = 0");
+            Assert.Equal("CRYSTAL_PRINT_UNSUPPORTED", Assert.Throws<ReportException>(() => formula.Evaluate(scope, default)).Code);
+        }
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            Basic("Formula = 1\nFor Formula = 1 To 1\nNext Formula")).Code);
+        Assert.Equal("CRYSTAL_FORMULA_RANGE", Assert.Throws<ReportException>(() =>
+            Basic("Formula = GetUpperBound(UpFrom 5)").Evaluate(scope, default)).Code);
+    }
+
+    [Fact]
+    public void ElseIfArmsAreIterativeAndReferencedProgramsShareTheDepthLimit() {
+        var source = "Dim n As Number\nIf False Then\nn = 0\n"
+            + string.Concat(Enumerable.Repeat("ElseIf False Then\nn = 1\nn = 2\n", 60))
+            + "Else\nn = 4\nn = n + 1\nEnd If\nFormula = n + {@Other}";
+        CrystalDeclarativeFormula CompileAtDepth(int depth) => CrystalDeclarativeFormula.Compile("Result", source,
+            CrystalSavedFieldType.Number, (_, _) => new CrystalDeclarativeFormula.Operand(CrystalSavedFieldType.Number,
+                false, (_, _) => 2d, Depth: depth), basicSyntax: true);
+        var scope = ReportScope.Root(new Dictionary<string, DataTable>(), CultureInfo.InvariantCulture, 1000);
+        Assert.Equal(7d, CompileAtDepth(1).Evaluate(scope, default));
+        Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", Assert.Throws<ReportException>(() =>
+            CompileAtDepth(CrystalDeclarativeFormula.MaximumEvaluationDepth - 2)).Code);
+    }
+
     [Fact]
     public void ALoopCannotModifyTheLocalsThatDefineItsBounds() {
         const string formula = """
@@ -15,7 +78,7 @@ public sealed class CrystalLocalFormulaTests {
             index
             """;
 
-        var failure = Assert.Throws<ReportException>(() => CrystalLocalNumberFormula.Compile("Mutable bound", formula, "Items.Label"));
+        var failure = Assert.Throws<ReportException>(() => Compile("Mutable bound", formula, "Items.Label"));
         Assert.Equal("CRYSTAL_DATA_UNSUPPORTED", failure.Code);
         Assert.Contains("bound variable cannot be reassigned", failure.Message);
     }
@@ -32,7 +95,7 @@ public sealed class CrystalLocalFormulaTests {
             );
             matches
             """;
-        var expression = CrystalLocalNumberFormula.Compile("Matched characters", formula, field);
+        var expression = Compile("Matched characters", formula, field);
         using var rows = new DataTable();
         rows.Columns.Add(field, typeof(string));
         rows.Rows.Add("anagram");

@@ -56,6 +56,30 @@ public sealed partial class CrystalReportProgramTests {
     }
 
     [Fact]
+    public void DefinitionCountsOneBitmapResourceAcrossPlacementsAndPreservesEachScale() {
+        var bitmap = EmbeddedBitmap();
+        using var native = BlankSectionReport([.. DeclarativeDefinition(), .. RecordScopedPageLayout(
+            includeReportFooter: false, conditionalPageHeader: false,
+            pageHeaderObject: Picture(500, 800, 600, 240, alternateReference: true),
+            secondHeaderBackground: Picture(1000, 1000, 1200, 300, alternateReference: false))],
+            new OfficeCompoundStream("Embedding 1/CONTENTS", bitmap));
+        var limits = new LegacyImportLimits { MaxImagePixels = 80 * 20 };
+        var options = new CrystalReportLoadOptions { Limits = limits };
+        var definition = CrystalReport.ReadDefinition(native, options);
+        Assert.True(definition.IsComplete);
+        var pictures = definition.Sections.SelectMany(section => section.Objects)
+            .Where(item => item.Kind == CrystalObjectKind.Picture).Select(item => item.EmbeddedPicture).ToArray();
+        Assert.Equal(2, pictures.Length);
+        Assert.Equal(("Bmp", 80, 20, .5, .8, CrystalReport.GetSha256(bitmap)), pictures[0]);
+        Assert.Equal(("Bmp", 80, 20, 1d, 1d, CrystalReport.GetSha256(bitmap)), pictures[1]);
+
+        limits.MaxImagePixels--;
+        native.Position = 0;
+        var error = Assert.Throws<OfficeLimitExceededException>(() => CrystalReport.ReadDefinition(native, options));
+        Assert.Equal(nameof(LegacyImportLimits.MaxImagePixels), error.LimitName);
+    }
+
+    [Fact]
     public void CrystalEmbeddedBitmapChargesItsPixelsAndRasterBytesBeforeDecoding() {
         byte[] bitmap = EmbeddedBitmap();
         const int pixels = 80 * 20;

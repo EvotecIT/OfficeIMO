@@ -4,10 +4,12 @@ internal sealed class ReportSubreportItem(ReportRectangle rectangle, ReportSubre
     private const double RuleThickness = 0.5;
 
     internal ReportSubreportSite Site { get; } = site;
+    internal bool ExpandedFromOnDemand { get; init; }
     internal int? TopRuleRgb { get; init; }
     internal int? BottomRuleRgb { get; init; }
     internal ReportBoxStroke? Frame { get; init; }
-    internal bool CanContinue => Site.Band == ReportBandKind.ReportFooter && TopRuleRgb is null && BottomRuleRgb is null && Frame is null;
+    internal bool CanContinue => Site.Band is ReportBandKind.Detail or ReportBandKind.ReportFooter
+        && TopRuleRgb is null && BottomRuleRgb is null && Frame is null;
 
     // A transparent header placement paints only the visible child content within the parent page.
     internal double PrintableWidth(double parentWidth) => Site.Band == ReportBandKind.ReportHeader && TopRuleRgb is null && BottomRuleRgb is null && Frame is null

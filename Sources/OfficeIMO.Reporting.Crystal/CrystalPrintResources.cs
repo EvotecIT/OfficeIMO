@@ -13,7 +13,11 @@ internal sealed class CrystalPrintResources {
     private readonly CancellationToken _token;
     private readonly string _streamPrefix;
     private readonly int _availableBytes;
-    private readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> _images = new();
+    internal sealed class Cache {
+        internal readonly Dictionary<int, (byte[] Bytes, OfficeImageInfo Info)> Images = new();
+        internal CrystalReportProperties? Summary;
+    }
+    private readonly Cache _cache;
     // A picture field holds only this allowance. The compound reader and its streams
     // are not retained by a prepared report. Import finishes before any run starts.
     internal sealed class PictureAllowance(int bytes, PixelBudget pixels) {
@@ -21,13 +25,16 @@ internal sealed class CrystalPrintResources {
         internal long Pixels => pixels.Remaining;
     }
     internal PictureAllowance Allowance { get; }
-    private OfficeOlePropertySection? _summary;
+    private Dictionary<string, string?>? _paths;
 
     // A parent report passes its pixel budget to embedded children, so decoded pictures share one limit.
     internal CrystalPrintResources(OfficeCompoundFileReader.ReadSession compound, LegacyImportLimits limits,
-        int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null) {
+        int decodedBytes, CancellationToken token, string streamPrefix = "", PixelBudget? pixels = null,
+        CrystalReportProperties? properties = null, Cache? cache = null) {
         (_compound, _limits, _token) = (compound, limits, token);
         _streamPrefix = streamPrefix;
+        _cache = cache ?? new Cache();
+        _cache.Summary ??= properties;
         _availableBytes = limits.ResourceByteBudget() - decodedBytes;
         Pixels = pixels ?? new PixelBudget(limits.MaxImagePixels);
         Allowance = new PictureAllowance(_availableBytes, Pixels);
@@ -37,37 +44,32 @@ internal sealed class CrystalPrintResources {
 
     internal PixelBudget Pixels { get; }
 
-    internal string ReadTitle() => ReadSummaryText(2, "The report title is missing from the summary information.");
+    internal string ReadTitle() => ReadProperties().Title ?? throw MissingProperty("title");
 
-    internal string ReadComments() => ReadSummaryText(6, "The report comments are missing from the summary information.");
+    internal string ReadComments() => ReadProperties().Comments ?? throw MissingProperty("comments");
 
-    internal DateTime ReadModificationDate() {
-        const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
-        if (!ReadSummary().Properties.TryGetValue(13, out var property) || property.Value is not DateTime modification) {
-            throw Missing(path, "The report modification date is missing from the summary information.");
-        }
-        return modification.Date;
+    internal DateTime ReadModificationDate() => ReadProperties().Modified?.Date ?? throw MissingProperty("modification date");
+
+    internal CrystalReportProperties ReadProperties() {
+        if (_cache.Summary is { } existing) return existing;
+        var bytes = ReadBytes(OfficeOlePropertySetWriter.SummaryInformationStreamName);
+        var properties = new CrystalReportProperties(OfficeOlePropertySetReader.ReadSections(bytes, _token));
+        if (properties.Characters > _limits.MaxTextCharacters)
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxTextCharacters), _limits.MaxTextCharacters);
+        if (properties.Count > _limits.MaxItems)
+            throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxItems), _limits.MaxItems);
+        return _cache.Summary = properties;
     }
 
-    private string ReadSummaryText(uint id, string missingMessage) =>
-        ReadSummary().Properties.TryGetValue(id, out var property) && property.Value is string text
-            ? text : throw Missing(OfficeOlePropertySetWriter.SummaryInformationStreamName, missingMessage);
+    internal static ReportException MissingProperty(string name) =>
+        Missing(OfficeOlePropertySetWriter.SummaryInformationStreamName, $"The report {name} {(name == "comments" ? "are" : "is")} missing from the summary information.");
 
-    private OfficeOlePropertySection ReadSummary() {
-        if (_summary is { } existing) return existing;
-        const string path = OfficeOlePropertySetWriter.SummaryInformationStreamName;
-        var bytes = ReadBytes(path);
-        var sections = OfficeOlePropertySetReader.ReadSections(bytes, _token);
-        var summaries = sections.Where(section => section.FormatId == OfficeOlePropertySetWriter.SummaryInformationFormatId).Take(2).ToArray();
-        if (summaries.Length > 1) throw Missing(path, "The report summary information is ambiguous because there are multiple matching sections.");
-        if (summaries.Length == 0) throw Missing(path, "The report summary information section is missing.");
-        _summary = summaries[0];
-        return summaries[0];
-    }
+    internal static string PicturePath(int ordinal) =>
+        "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
 
     internal (byte[] Bytes, OfficeImageInfo Info) ReadPicture(int ordinal) {
-        if (_images.TryGetValue(ordinal, out var image)) return image;
-        string path = "Embedding " + ordinal.ToString(CultureInfo.InvariantCulture) + "/CONTENTS";
+        if (_cache.Images.TryGetValue(ordinal, out var image)) return image;
+        string path = PicturePath(ordinal);
         byte[] bytes = ReadBytes(path);
         if (!OfficeImageReader.TryIdentifyByContent(bytes, null, _token, out var info)
             || info.Format != OfficeImageFormat.Bmp || info.Width < 1 || info.Height < 1) {
@@ -88,17 +90,24 @@ internal sealed class CrystalPrintResources {
             throw Missing(path, "The embedded report picture is outside the supported bitmap profile.");
         }
         image = (bytes, info);
-        _images.Add(ordinal, image);
+        _cache.Images.Add(ordinal, image);
         return image;
     }
 
     private byte[] ReadBytes(string path) {
         _token.ThrowIfCancellationRequested();
         path = _streamPrefix + path;
-        var matches = _compound.Entries.Where(entry => entry.IsStream && !entry.IsFallback
-            && string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase)).Take(2).ToArray();
-        if (matches.Length != 1) throw Missing(path, "The referenced print resource is absent or ambiguous.");
-        using Stream source = _compound.OpenStream(matches[0].Path);
+        if (_paths is null) {
+            _paths = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in _compound.Entries) {
+                _token.ThrowIfCancellationRequested();
+                if (entry.IsStream && !entry.IsFallback && entry.Path.StartsWith(_streamPrefix, StringComparison.OrdinalIgnoreCase))
+                    _paths[entry.Path] = _paths.ContainsKey(entry.Path) ? null : entry.Path;
+            }
+        }
+        if (!_paths.TryGetValue(path, out string? exact) || exact is null)
+            throw Missing(path, "The referenced print resource is absent or ambiguous.");
+        using Stream source = _compound.OpenStream(exact);
         if (source.Length > Allowance.Bytes) {
             throw OfficeInspectionLimit.Exceeded("crystal-print-resources", nameof(_limits.MaxResourceBytes), _limits.MaxResourceBytes);
         }

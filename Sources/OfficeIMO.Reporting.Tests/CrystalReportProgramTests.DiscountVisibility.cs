@@ -105,7 +105,7 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(ReportOutputs.ExcelData, definition.Compile(ReportOutputs.ExcelData).Outputs);
     }
 
-    private static MemoryStream DiscountVisibilityReport(int summarySlot = 0) {
+    private static MemoryStream DiscountVisibilityReport(int summarySlot = 0, int headerVisibility = 8) {
         byte[] formulas = [
             .. BooleanFormula("IsDelivery", "{?ObjectId@}=15", Reference("?ObjectId@", 5, 1)),
             .. PrintCondition("Object_Visibility", 22, "Sum({@Price}) = 0 Or {@IsDelivery}",
@@ -125,7 +125,7 @@ public sealed partial class CrystalReportProgramTests {
                 additionalParameter: LanguageParameter("ObjectId@", 1, command: true)),
             .. summary,
             .. RecordScopedPageLayout(includeReportFooter: false, pageHeight: 1800,
-                pageHeaderObject: DiscountVisibilityField("@DiscountCaption", 10, 8, numeric: false, left: 0),
+                pageHeaderObject: DiscountVisibilityField("@DiscountCaption", 10, headerVisibility, numeric: false, left: 0),
                 detailExtras: [DiscountVisibilityField("@Price", 2, 9, numeric: true, left: 5200)])];
         return new MemoryStream(OfficeCompoundFileWriter.Write([
             new OfficeCompoundStream("Contents", DefinitionStream(contents)), new OfficeCompoundStream("PromptManager", new byte[16])

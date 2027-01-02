@@ -75,7 +75,7 @@ public sealed class ReportCrossTabTests {
         var header = new ReportPositionedBandItem(new ReportRectangle(0, 0, 0, 5), []);
         var (items, height) = CrystalLayoutReader.PlaceHeaderMatrix(matrix, 35, [header], 15, 5);
         var fields = new Dictionary<string, string> { ["Code"] = "Code", ["Product"] = "Product", ["Amount"] = "Amount" };
-        var section = new ReportSection(150, 110, 5, 5, 5, 5, height, items, new ReportPageBands([], [header], []));
+        var section = new ReportSection(150, 110, 5, 5, 5, 5, height, items, new ReportPageBands([], [], []));
         var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
             [section], CultureInfo.InvariantCulture);
         using var rows = new DataTable();
@@ -110,10 +110,33 @@ public sealed class ReportCrossTabTests {
         Assert.Contains(blocked.Report.Diagnostics, issue => issue.Code == "RDL_EXPORT_CRYSTAL_LAYOUT");
         Assert.Empty(rdl.ToArray());
         rows.Rows.Add(42, "C", 1d);
-        Assert.Equal("REPORT_CROSS_TAB_HORIZONTAL", Assert.Throws<ReportException>(() => Run()).Code);
+        var wide = Run();
+        Assert.Equal(3, wide.PageCount);
+        Assert.Equal(new object?[] { "C", 1d, 0d, 1d },
+            wide.Pages[1].Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
+        Assert.Empty(wide.Pages[2].Items);
+        Assert.Equal(4, Assert.Single(wide.FlowSections).Body.Count(band => band.FlowRow is not null));
+        foreach (var key in new[] { "C\nWest", "C\rEast", "C West East North" }) {
+            rows.Rows[4]["Product"] = key;
+            var options = new ReportData { Tables = { ["Records"] = rows } };
+            foreach (var mode in new[] { ReportOutputs.Pdf, ReportOutputs.HtmlPages }) {
+                var printed = definition.Compile(mode, OfficeLossPolicy.Fail).Prepare(options).Run();
+                Assert.True(printed.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>()
+                    .First(cell => Equals(cell.ScalarValue, key)).ClipOverflow);
+            }
+            var flow = definition.Compile(ReportOutputs.HtmlResponsive | ReportOutputs.ExcelData).Prepare(options).Run();
+            var headings = Assert.Single(flow.FlowSections).Body.First(band => band.FlowRow is not null).FlowRow!;
+            Assert.Contains(key, ScalarValues(headings));
+            Assert.Equal(key, Assert.Single(flow.Tables).Rows[4]["Product"]);
+        }
         rows.Rows.RemoveAt(4);
         for (int i = 0; i < 6; i++) rows.Rows.Add(i, "A", 1d);
-        Assert.Equal("REPORT_CROSS_TAB_VERTICAL", Assert.Throws<ReportException>(() => Run()).Code);
+        var tall = Run();
+        Assert.Equal(3, tall.PageCount);
+        Assert.Equal(new object?[] { null, "Total", "A", "B", 42, 7d, 4d, 3d },
+            tall.Pages[1].Items.OfType<PlacedReportText>().Select(cell => cell.ScalarValue));
+        Assert.Empty(tall.Pages[2].Items);
+        Assert.Equal(10, Assert.Single(tall.FlowSections).Body.Count(band => band.FlowRow is not null));
     }
 
     [Fact]
@@ -290,8 +313,7 @@ public sealed class ReportCrossTabTests {
         Assert.Equal(logicalRows.SelectMany(ScalarValues), flowOnly.Body.SelectMany(band => ScalarValues(band.FlowRow!)));
     }
 
-    [Fact]
-    public void GroupedCrossTabKeepsMergedHeadingsAndSeparateMeasuresAcrossPageTiles() {
+    private static ReportCrossTabItem GroupedSalesGrid() {
         var appearance = new ReportTextAppearance(false, 0, null, true, false);
         var label = new ReportCrossTabCellStyle(7, ReportTextAlignment.Left, false, appearance);
         var amount = new ReportCrossTabCellStyle(7, ReportTextAlignment.Right, false, appearance, "$#,##0.00;($#,##0.00)");
@@ -306,7 +328,121 @@ public sealed class ReportCrossTabTests {
         var source = new ReportCrossTab("Records", [new("Region"), new("Customer")],
             [new("Date", ReportCrossTabGrouping.CalendarYear), new("Date", ReportCrossTabGrouping.CalendarQuarter)],
             [new("Amount", ReportCrossTabOperation.Sum), new("Amount", ReportCrossTabOperation.Average)]);
-        var matrix = new ReportCrossTabItem(new ReportRectangle(0, 0, 199, 68), "Grouped sales", source, layout);
+        return new ReportCrossTabItem(new ReportRectangle(0, 0, 199, 68), "Grouped sales", source, layout);
+    }
+
+    [Fact]
+    public void BlankDetailBandsFollowTheWholeGroupedGridAndSplitHeadingsAreRefused() {
+        var grid = GroupedSalesGrid();
+        var (items, bodyHeight) = CrystalLayoutReader.PlaceHeaderMatrix(grid, grid.Rectangle.Height, [], 4, 10);
+        var fields = new Dictionary<string, string> {
+            ["Region"] = "Region", ["Customer"] = "Customer", ["Date"] = "Date", ["Amount"] = "Amount"
+        };
+        using var rows = new DataTable();
+        rows.Columns.Add("Region", typeof(string));
+        rows.Columns.Add("Customer", typeof(string));
+        rows.Columns.Add("Date", typeof(DateTime));
+        rows.Columns.Add("Amount", typeof(decimal));
+        rows.Rows.Add("A", "A1", new DateTime(2020, 1, 1), 20m);
+        rows.Rows.Add("A", "A1", new DateTime(2020, 2, 1), 30m);
+
+        var result = Print(214, 110);
+        Assert.Equal(2, result.PageCount);
+        Assert.Empty(result.Pages[1].Items);
+        var first = result.Pages[0].Items.OfType<PlacedReportText>().ToArray();
+        Assert.Equal(48, Assert.Single(first, cell => cell.Value == "A").Rectangle.Height);
+        Assert.Equal(80, Assert.Single(first, cell => cell.Value == "2020").Rectangle.Width);
+        Assert.Equal(9, first.Count(cell => cell.Value == "$50.00"));
+        Assert.Equal(9, first.Count(cell => cell.Value == "$25.00"));
+        Assert.Equal("REPORT_CROSS_TAB_SPLIT_GROUP", Assert.Throws<ReportException>(() => Print(175, 110)).Code);
+        Assert.Equal("REPORT_CROSS_TAB_SPLIT_GROUP", Assert.Throws<ReportException>(() => Print(214, 78)).Code);
+        rows.Rows[1]["Region"] = rows.Rows[0]["Region"] = new string('W', 25);
+        Assert.Equal("REPORT_CROSS_TAB_KEY_WIDTH", Assert.Throws<ReportException>(() => Print(214, 110)).Code);
+
+        ReportResult Print(double width, double height) {
+            var section = new ReportSection(width, height, 5, 5, 5, 5, bodyHeight, items, UseStandardFontMetrics: true);
+            var report = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+                [section], CultureInfo.InvariantCulture);
+            return report.Compile(ReportOutputs.Pdf, OfficeLossPolicy.Fail)
+                .Prepare(new ReportData { Tables = { ["Records"] = rows } }).Run();
+        }
+    }
+
+    [Fact]
+    public void ResponsiveMatrixKeepsGroupedMeasureRowsAndTheFullPrintDocument() {
+        var template = GroupedSalesGrid();
+        var column = template.Layout.ColumnLabel;
+        var grid = new ReportCrossTabItem(template.Rectangle, template.Name, template.Definition, template.Layout with {
+            ColumnLabel = column with { Appearance = column.Appearance with { TextRgb = 0xf1f5fa } }
+        });
+        var (items, bodyHeight) = CrystalLayoutReader.PlaceHeaderMatrix(grid, grid.Rectangle.Height, [], 4, 10);
+        var fields = new Dictionary<string, string> {
+            ["Region"] = "Region", ["Customer"] = "Customer", ["Date"] = "Date", ["Amount"] = "Amount"
+        };
+        var section = new ReportSection(214, 165, 5, 5, 5, 5, bodyHeight, items, UseStandardFontMetrics: true);
+        var definition = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [section], CultureInfo.InvariantCulture);
+        using var rows = definition.CreateDataTable("Records");
+        var date = new DateTime(2020, 1, 1);
+        rows.Rows.Add("A&", "X<", date, 10m);
+        rows.Rows.Add("A&", "X<", date, 20m);
+        rows.Rows.Add("B", "X<", date, 30m);
+        var filled = definition.WithData(new ReportData(rows));
+
+        var reading = Save(ReportHtmlLayout.Responsive);
+        var table = Assert.Single(reading.Descendants("table"));
+        var year = Assert.Single(table.Descendants("th"), cell => (string?)cell.Attribute("scope") == "colgroup");
+        Assert.Equal("2020", year.Value);
+        Assert.Equal("2", (string?)year.Attribute("colspan"));
+        Assert.Contains("background-color:#000", (string?)year.Attribute("style"));
+        Assert.Contains("color:#F1F5FA", (string?)year.Element("p")!.Attribute("style"));
+        var groups = table.Elements("tbody").ToArray();
+        Assert.Equal(new[] { "Total", "A&", "B" }, groups.Select(group => group.Descendants("th").First().Value));
+        Assert.Equal("4", (string?)groups[1].Descendants("th").First().Attribute("rowspan"));
+        Assert.Equal(2, table.Descendants("th").Count(cell => cell.Value == "X<"));
+        Assert.Equal(new[] { "$60.00", "$20.00" }, groups[0].Elements("tr").Select(row => row.Element("td")!.Value));
+        var pages = Save(ReportHtmlLayout.Pages).Descendants("section").ToArray();
+        Assert.Equal(2, pages.Length);
+        Assert.True(pages.SequenceEqual(reading.Descendants("section"), XNode.EqualityComparer));
+        Assert.Equal("REPORT_CROSS_TAB_FLOW_HIERARCHY",
+            Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Word | ReportOutputs.HtmlResponsive)).Code);
+
+        // White amounts are invisible on the printed page, so the screen must not put a dark background behind them.
+        var total = template.Layout.Hierarchy!.Measures[0];
+        var hidden = new ReportCrossTabItem(template.Rectangle, template.Name, template.Definition, template.Layout with {
+            Hierarchy = template.Layout.Hierarchy with {
+                Measures = [total with { Value = total.Value with { Appearance = total.Value.Appearance with { TextRgb = 0xffffff } } },
+                    template.Layout.Hierarchy.Measures[1]]
+            }
+        });
+        var (hiddenItems, hiddenHeight) = CrystalLayoutReader.PlaceHeaderMatrix(hidden, hidden.Rectangle.Height, [], 4, 10);
+        using var flow = new MemoryStream();
+        var conversion = new ReportDocument(ReportDocument.CrystalPositionedProfile, [new ReportDataset("Records", fields)],
+            [new ReportSection(214, 165, 5, 5, 5, 5, hiddenHeight, hiddenItems, UseStandardFontMetrics: true)], CultureInfo.InvariantCulture)
+            .WithData(new ReportData(rows)).SaveAsHtml(flow, new ReportHtmlExportOptions {
+                Layout = ReportHtmlLayout.Responsive, LossPolicy = OfficeLossPolicy.Report });
+        Assert.Contains(conversion.Diagnostics, item => item.Code == "REPORT_CROSS_TAB_FLOW_HIERARCHY");
+        string screen = System.Text.Encoding.UTF8.GetString(flow.ToArray());
+        Assert.Contains("color:#FFFFFF;\">$60.00", screen);
+        Assert.DoesNotContain("background-color:#000", screen);
+
+        using var rejected = new MemoryStream();
+        var limited = definition.WithData(new ReportData(rows) { MaxPages = 1 });
+        Assert.Equal("REPORT_PAGE_LIMIT", Assert.Throws<OfficeLimitExceededException>(() => limited.SaveAsHtml(rejected,
+            new ReportHtmlExportOptions { Layout = ReportHtmlLayout.Responsive, LossPolicy = OfficeLossPolicy.Report })).Code);
+        Assert.Equal(0, rejected.Length);
+
+        XDocument Save(ReportHtmlLayout layout) {
+            using var stream = new MemoryStream();
+            Assert.False(filled.SaveAsHtml(stream, new ReportHtmlExportOptions { Layout = layout, LossPolicy = OfficeLossPolicy.Fail }).HasLoss);
+            stream.Position = 0;
+            return XDocument.Load(stream, LoadOptions.PreserveWhitespace);
+        }
+    }
+
+    [Fact]
+    public void GroupedCrossTabKeepsMergedHeadingsAndSeparateMeasuresAcrossPageTiles() {
+        var matrix = GroupedSalesGrid();
         var section = new ReportSection(172, 78, 5, 5, 5, 5, 68, [matrix]);
         var fields = new Dictionary<string, string> {
             ["Region"] = "Region", ["Customer"] = "Customer", ["Date"] = "Date", ["Amount"] = "Amount"

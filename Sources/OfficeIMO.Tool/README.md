@@ -52,17 +52,21 @@ Compare the download with `officeimo-<version>-SHA256SUMS.txt`. The Windows prog
 
 ```sh
 officeimo report inspect RegionalSales.rdlc
+officeimo report inspect Reports --find Orders --recurse
+officeimo report inspect Before.rpt --compare After.rpt
 officeimo report export RegionalSales.rdlc sales.pdf --data sales.json
 officeimo report export Orders.rpt orders.pdf --saved-data --format-key-file crystal-format.key
 ```
 
-`report inspect` returns JSON with the source hash, feature counts and a code for each output. `REPORT_DEFINITION_SUPPORTED` means the report can be saved in that format once it has rows.
+For one file, `report inspect` returns JSON with the source hash, feature counts and a code for each output. `REPORT_DEFINITION_SUPPORTED` means the report can be saved in that format once it has rows.
 
 `report export` writes PDF, XLSX, DOCX, HTML, RTF, CSV, JSON or XML, chosen by the output's extension. Rows come from `--data`, a JSON file with one array per dataset, or from `--saved-data`, the rows stored in a Crystal report. `--parameter Region=North` sets a parameter. An existing file is replaced only with `--force`. Queries never run.
 
 Encrypted Crystal reports need the format's 16-byte key, which the tool doesn't include. `--format-key-file` names a file that holds it as 16 raw bytes or 32 hexadecimal digits. See [the format key](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting.Crystal/README.md#the-format-key) and [what renders today](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Reporting/README.md#what-works-today).
 
-The MCP tools `officeimo_inspect_report` and `officeimo_export_report` do the same. Set `OFFICEIMO_CRYSTAL_FORMAT_KEY_FILE` for the MCP server to let them read encrypted Crystal reports; the key never passes through the agent.
+For a local directory, `report inspect` returns a JSON array with each Crystal report’s relative path, matching names and blockers. Omit `--find` to include all names. Treat names as untrusted content. The `--compare` option lists changed properties in the second file without showing values. An empty array means no known changes. An `Unresolved` entry means at least one definition is incomplete.
+
+The MCP tools `officeimo_inspect_report` and `officeimo_export_report` support single-file inspection and export. Set `OFFICEIMO_CRYSTAL_FORMAT_KEY_FILE` for the MCP server to let them read encrypted Crystal reports; the key never passes through the agent.
 
 ## MCP clients
 

@@ -74,6 +74,14 @@ public sealed partial class CrystalReportProgramTests {
     [Fact]
     public void MissingNativeModificationDateLeavesTheDataDefinitionAvailable() {
         using var source = NativeDateParagraphReport(boldLabels: false, includeModificationDate: false);
+        var snapshot = CrystalReport.ReadDefinition(source);
+        Assert.True(snapshot.IsComplete);
+        var header = Assert.Single(snapshot.Sections, section => section.Kind == CrystalSectionKind.PageHeader);
+        var fields = Assert.Single(header.Objects).Runs.Where(run => run.Field is not null).ToArray();
+        Assert.Equal(new[] { "Print Date", "Modification Date" }, fields.Select(run => run.Field));
+        Assert.All(fields, run => Assert.Equal(("d", false, false), run.DateTimeFormat));
+
+        source.Position = 0;
         var (definition, _) = CrystalReport.LoadReport(source, [], useSavedData: false, 360);
         _ = definition.Compile(ReportOutputs.ExcelData);
         var unsupported = Assert.Throws<ReportException>(() => definition.Compile(ReportOutputs.Pdf));

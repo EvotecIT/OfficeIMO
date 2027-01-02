@@ -136,6 +136,22 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Contains(reason, failure.Message);
     }
 
+    [Theory]
+    [InlineData(1, "true", true)]
+    [InlineData(0, "false", false)]
+    [InlineData(1, "false", null)]
+    [InlineData(2, "true", null)]
+    public void CapturedYesOrNoValueMustAgreeWithItsPromptCopy(int stored, string mirror, bool? expected) {
+        byte[] xml = Encoding.UTF8.GetBytes(Mirror(mirror));
+        byte[] source = SavedParameters(ParameterRecord(0x0031, 2, [.. Dword(4), 8, .. Word(0), .. Word(1), .. Dword(2), .. Word(stored),
+            .. Word(0), .. Word(0), .. Word(1), .. Word(1), .. Dword(xml.Length), .. xml, .. Word(0)]));
+        IReadOnlyList<ReportParameter> Read() => CrystalSavedReportParameters.Read(source, [new ReportParameter("Open", typeof(bool))],
+            [new CrystalParameterBinding(4, false)], new LegacyImportLimits(), default);
+
+        if (expected is null) Assert.Throws<ReportException>(Read);
+        else Assert.Equal<object?>(expected, Assert.Single(Read()).SavedValue?.Value);
+    }
+
     [Fact]
     public void SavedNumericThresholdCanOnlyBeReplayedAtItsCapturedValue() {
         var selection = new ReportRecordSelection.NumberAtLeastParameter("Items.Price", "Minimum");

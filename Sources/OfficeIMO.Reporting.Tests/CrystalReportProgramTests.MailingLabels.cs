@@ -76,6 +76,26 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Equal(text[1].Rectangle.Top + text[1].Rectangle.Height + 10, text[2].Rectangle.Top, precision: 3);
     }
 
+    [Fact]
+    public void DetailSectionsShareOneLabelAndMoveTogetherAtThePageBoundary() {
+        using var native = MailingLabelReport(includeCode: true);
+        var (definition, _) = CrystalReport.LoadReport(native, [], useSavedData: false, 200);
+        using var rows = definition.CreateDataTable("Records");
+        rows.Rows.Add(1, "Left");
+        rows.Rows.Add(2, "Right");
+        rows.Rows.Add(3, "Next");
+        var options = new ReportData {
+            Tables = { ["Records"] = rows }, Culture = System.Globalization.CultureInfo.InvariantCulture
+        };
+        options.Parameters.Set("LanguageCode", 11d);
+        var result = definition.Compile(ReportOutputs.Pdf | ReportOutputs.ExcelData).Prepare(options).Run();
+        Assert.Collection(result.Pages,
+            first => Assert.Equal(new[] { ("Left", 10d, 10d), ("1.00", 10d, 35d),
+                ("Right", 280d, 10d), ("2.00", 280d, 35d) }, TextPositions(first)),
+            second => Assert.Equal(new[] { ("Next", 10d, 10d), ("3.00", 10d, 35d) }, TextPositions(second)));
+        Assert.Equal(3, Assert.Single(result.Tables).Rows.Count);
+    }
+
     [Theory]
     [InlineData(true, 1, false, 5200, "direction")]
     [InlineData(true, 0, true, 5200, "Multiple column declarations")]
@@ -96,7 +116,7 @@ public sealed partial class CrystalReportProgramTests {
             .Select(item => (item.Value, item.Rectangle.Left, item.Rectangle.Top));
 
     private static MemoryStream MailingLabelReport(bool hasPaper = true, int direction = 0, bool duplicate = false,
-        bool growing = false, int columnWidth = 5200) {
+        bool growing = false, int columnWidth = 5200, bool includeCode = false) {
         byte[] columns = Record(0x006c, Name(string.Empty), Name(string.Empty), Dword(columnWidth), Dword(0),
             Dword(200), Dword(200), [(byte)direction], Word(0));
         byte[] labelSetup = Record(0x0066, [2, 0, 0], Enumerable.Repeat(Dword(int.MinValue), 4).SelectMany(part => part).ToArray(),
@@ -110,6 +130,7 @@ public sealed partial class CrystalReportProgramTests {
         return BlankSectionReport([.. Record(0x0064, Word(11), new byte[5], Name("Mail labels")),
             .. DeclarativeDefinition(includeSavedDataSelection: false),
             .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false, growDetail: growing,
+                secondDetail: includeCode ? ("Items.Code", 0, 0, 500, false) : null,
                 pageRecords: [.. labelSetup, .. columns, .. (duplicate ? columns : []), .. paper])]);
     }
 }

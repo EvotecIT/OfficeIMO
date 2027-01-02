@@ -10,6 +10,9 @@ internal class CrystalDatabaseField {
         (Name, Type, FixedStringWidth, RequiresSavedStringBoundary) = (name, type, fixedStringWidth, requiresSavedStringBoundary);
 
     internal string Name { get; }
+    internal bool MatchesQualifiedName(string name) =>
+        Name.Length > 0 && name.Length > Name.Length + 1 && name[name.Length - Name.Length - 1] == '.'
+        && name.EndsWith(Name, StringComparison.Ordinal);
     internal CrystalSavedFieldType Type { get; }
     internal int FixedStringWidth { get; }
     internal bool RequiresSavedStringBoundary { get; }
@@ -49,13 +52,30 @@ internal class CrystalDatabaseField {
             }
             if (tag != 0x0073) continue;
             if (schema != 0x0700) throw new NotSupportedException("The Crystal database field schema is unsupported.");
-            var field = record.ReadRecord(0x0072, 0x0700).ReadRecord(0x0071, 0x0700);
-            string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
-            var type = (CrystalSavedFieldType)field.ReadNarrow();
-            var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
-            fields.Add(new CrystalDatabaseField(name, type, width, requiresBoundary));
+            fields.Add(ReadDeclaration(record, limits, ref remainingCharacters, out _));
         }
         return fields;
+    }
+
+    internal static CrystalDatabaseField ReadDeclaration(CrystalRecordReader record, LegacyImportLimits limits,
+        ref int remainingCharacters, out bool complete) {
+        var declaration = record.ReadRecord(0x0072, 0x0700);
+        var field = declaration.ReadRecord(0x0071, 0x0700);
+        string name = field.ReadName(limits.MaxTextCharacters, ref remainingCharacters);
+        var type = (CrystalSavedFieldType)field.ReadNarrow();
+        bool hasStorage = field.Remaining != 0;
+        var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
+        bool known = !hasStorage || width > 0 || type != CrystalSavedFieldType.String && HasScalarStorage(field);
+        // The designer numbers each field. The number is not used by the data or the layout.
+        if (record.Remaining == 10) record.Skip(sizeof(int));
+        complete = known && declaration.Remaining == 0 && record.Matches(new byte[record.Remaining == 6 ? 6 : 0]);
+        return new CrystalDatabaseField(name, type, width, requiresBoundary);
+    }
+
+    private static bool HasScalarStorage(CrystalRecordReader field) {
+        if (field.Remaining != 11) return false;
+        int width = field.ReadUInt16();
+        return field.Consume([0, 0, 0, 1, 0, 0, 0]) && field.ReadUInt16() == (width == 255 ? 65534 : width);
     }
 
     private static (int Width, bool RequiresBoundary) ReadStringStorage(CrystalRecordReader field) {
@@ -100,8 +120,7 @@ internal class CrystalDatabaseField {
                 case 0x009f:
                     if (schema != 0x0700) throw FieldBindingUnsupported();
                     record.ReadRecord(0x009e, 0x0700);
-                    if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field,
-                        out int highlightCount) || highlightCount > 2) {
+                    if (!record.TryReadFieldObjectReference(limits.MaxTextCharacters, ref remainingCharacters, out var field, out _)) {
                         throw FieldBindingUnsupported();
                     }
                     Bind(field.Name, field.Pool, field.Index);
@@ -225,8 +244,7 @@ internal class CrystalDatabaseField {
 
         void Bind(string name, int pool, int index) {
             if (pool != 0) return;
-            if ((uint)index >= (uint)declared.Count || declared[index].Name.Length == 0
-                || !name.EndsWith("." + declared[index].Name, StringComparison.Ordinal)
+            if ((uint)index >= (uint)declared.Count || !declared[index].MatchesQualifiedName(name)
                 || (names[index] is { } known && known != name)) throw FieldBindingUnsupported();
             names[index] = name;
         }

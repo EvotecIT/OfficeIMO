@@ -52,6 +52,9 @@ public sealed class ReportInventoryEntry {
 
     internal ReportInventoryEntry(string relativePath, string format, string? sourceSha256, ReportInventoryInspection inspection) {
         RelativePath = relativePath;
+        References = inspection.References;
+        DefinitionGaps = inspection.DefinitionGaps;
+        SearchGaps = inspection.SearchGaps;
         Format = format;
         SourceSha256 = sourceSha256;
         Profile = inspection.Profile ?? inspection.Definition?.Profile;
@@ -77,7 +80,11 @@ public sealed class ReportInventoryEntry {
     /// <summary>Gets the path relative to the scanned folder.</summary>
     public string RelativePath { get; }
 
-    /// <summary>Gets the registered input format for the file.</summary>
+    internal IReadOnlyList<ReportReference> References { get; }
+    internal IReadOnlyList<string> DefinitionGaps { get; }
+    internal IReadOnlyList<string> SearchGaps { get; }
+
+    /// <summary>Gets the registered input format for the file, or <c>Folder</c> for a subfolder that could not be read.</summary>
     public string Format { get; }
 
     /// <summary>Gets the known wire or definition profile.</summary>

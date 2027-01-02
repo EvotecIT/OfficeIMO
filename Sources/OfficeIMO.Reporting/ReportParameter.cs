@@ -24,6 +24,19 @@ public sealed class ReportParameter {
     /// <summary>Gets the name used when binding the parameter.</summary>
     public string Name { get; }
 
+    /// <summary>Gets the stored prompt text, or null when no constant prompt is available. It may contain sensitive text.</summary>
+    public string? Prompt => Declaration.Prompt;
+
+    /// <summary>Gets the qualified field that supplies the prompt choices when the declaration identifies one.</summary>
+    public string? LookupField => Declaration.Lookup?.Field;
+
+    /// <summary>Gets whether the declaration binds to a command or procedure. Null means the binding is unknown.</summary>
+    public bool? IsCommandParameter => Declaration.IsCommandParameter;
+
+    internal readonly record struct Source(string? Prompt, (string Field, int Ordinal)? Lookup = null, bool? IsCommandParameter = null);
+
+    internal Source Declaration { get; init; }
+
     /// <summary>Gets the normalized CLR type of an individual value or range endpoint.</summary>
     public Type ValueType { get; }
     /// <summary>Gets whether the caller can omit this parameter, because it accepts no value or the report supplies one.</summary>
@@ -54,12 +67,12 @@ public sealed class ReportParameter {
 
     internal ReportParameter WithSavedValue(object value, bool isFixed) =>
         new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, AllowsNull, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
-            SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
+            Declaration = Declaration, SavedValue = (value, isFixed), IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal ReportParameter WithNullAllowed() =>
         new(Name, ValueType, Minimum, Maximum, MaxLength, _choices, isOptional: true, AllowsMultipleValues, AllowsRange, AllowsCustomValues) {
-            SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
+            Declaration = Declaration, SavedValue = SavedValue, IsDateOnly = IsDateOnly, RejectsEmptyText = RejectsEmptyText
         };
 
     internal bool AcceptsValue(object value) {

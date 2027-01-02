@@ -14,11 +14,11 @@ public sealed partial class CrystalReportProgramTests {
         var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
         byte[] setup = CompactPortraitPageSetup(2);
         setup[13] = 0;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(setup)));
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
-        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup))));
+        Assert.True(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup)), allowUngroupedDefaultForm: true));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup)), allowUngroupedDefaultForm: true));
         setup[19] = 1;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(setup), allowUngroupedDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(setup)), allowUngroupedDefaultForm: true));
     }
 
     [Fact]
@@ -26,19 +26,19 @@ public sealed partial class CrystalReportProgramTests {
         var printer = new CrystalPrinterSettings(1, 9, "crPaperSizeDefault", HasCompatibleDeviceOptions: true, UsesDeviceFonts: false);
         byte[] normal = CompactPortraitPageSetup(2);
         var landscape = printer with { Orientation = 2, FormName = "A4" };
-        Assert.True(landscape.MatchesPageSetupTail(new CrystalRecordReader(normal)));
-        Assert.False(landscape.MatchesPageSetupTail(new CrystalRecordReader(normal.Take(101).ToArray())));
+        Assert.True(landscape.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(normal))));
+        Assert.False(landscape.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(normal.Take(101).ToArray()))));
         normal[13] = 0;
         normal[23] = 4;
         byte[] calendar = (byte[])normal.Clone();
         calendar[19] = 1;
 
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(normal), allowAlternateDefaultForm: true));
-        Assert.True(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar)));
-        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
+        Assert.True(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(normal)), allowAlternateDefaultForm: true));
+        Assert.True(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar)), allowAlternateDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar))));
+        Assert.False((printer with { Orientation = 2 }).MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar)), allowAlternateDefaultForm: true));
         calendar[21] = 1;
-        Assert.False(printer.MatchesPageSetupTail(new CrystalRecordReader(calendar), allowAlternateDefaultForm: true));
+        Assert.False(printer.MatchesPageSetupTail(CrystalPageExtension.Read(new CrystalRecordReader(calendar)), allowAlternateDefaultForm: true));
     }
 
     [Fact]
@@ -57,12 +57,37 @@ public sealed partial class CrystalReportProgramTests {
         var output = Read(Word(0)).Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal(16834 / 20d, Assert.Single(output.Pages).Height);
         Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(Word(1))).Message);
-        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(Dword(0))).Message);
         Assert.Contains("paper rectangles", Assert.Throws<ReportException>(() => Read(Word(0), duplicate: true)).Message);
     }
 
     [Fact]
-    public void StandaloneCompactA4DoubleWordRequiresTheFullMatchingSetupAndRectangle() {
+    public void StandaloneSheetChecksItsPageOptionsEvenWithoutAPrinterOrRectangleExtension() {
+        static ReportDocument Check(byte[] options, bool duplicate = false, bool extraSheet = false, bool printable = false) {
+            var report = PrinterPageDefinition(1, 9, "", 11904, 16834, 100, 2, [], 2, withoutPrinter: true,
+                standardSetup: true, setupExtension: options, duplicateSetup: duplicate);
+            if (extraSheet) report = [.. report, .. Record(0x018e, Dword(11904), Dword(16834), UnsetTextReferences(4), Word(1))];
+            using var source = new MemoryStream(OfficeCompoundFileWriter.Write([
+                new OfficeCompoundStream("Contents", DefinitionStream(report))
+            ]));
+            Assert.False(CrystalReport.ReadDefinition(source).IsComplete);
+            source.Position = 0;
+            var document = CrystalReport.Load(source);
+            Assert.Equal(printable ? null : "CRYSTAL_PRINT_UNSUPPORTED", document.PrintDiagnostic?.Code);
+            Assert.Empty(document.Compile(ReportOutputs.ExcelData).Diagnostics);
+            return document;
+        }
+
+        byte[] unknown = CompactPortraitPageSetup(2);
+        unknown[83] = 90;
+        // The stored sheet and margins still define the page. The unknown option is reported.
+        Assert.Contains(Check(unknown, printable: true).Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report).Diagnostics,
+            item => item.Code == "CRYSTAL_PRINT_PAGE_SETUP");
+        Check([], duplicate: true);
+        Check([], extraSheet: true);
+    }
+
+    [Fact]
+    public void StandaloneSheetAcceptsAPaddedRectangleAndRefusesUnknownRectangleOptions() {
         ReportDocument Read(int width, byte[] extension, byte[] setup) {
             var source = PrinterPageDefinition(1, 9, "", width, 16841, 100, 2, extension, 2, withoutPrinter: true,
                 setupExtension: setup, standardSetup: true);
@@ -77,10 +102,8 @@ public sealed partial class CrystalReportProgramTests {
         options.Tables["Records"] = rows;
         var output = Read(11899, Dword(0), setup).Compile(ReportOutputs.Pdf).Prepare(options).Run();
         Assert.Equal((594.95d, 842.05d), (Assert.Single(output.Pages).Width, output.Pages[0].Height));
-        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(12240, Dword(0), setup)).Message);
+        Assert.Equal(612d, Assert.Single(Read(12240, Dword(0), setup).Compile(ReportOutputs.Pdf, OfficeLossPolicy.Report).Prepare(options).Run().Pages).Width);
         Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(11899, Dword(1), setup)).Message);
-        setup[83] = 90;
-        Assert.Contains("Paper options", Assert.Throws<ReportException>(() => Read(11899, Dword(0), setup)).Message);
     }
 
     [Theory]

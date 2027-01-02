@@ -48,17 +48,14 @@ public static partial class CrystalReport {
 
     internal static byte[] ReadDefinitionPayload(Stream source, byte[]? formatKey,
         LegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
-        ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
-            using Stream definition = OpenRootStream(compound, "Contents");
-            int inspectedRecords = 0;
-            return CrystalDefinitionPayload.Read(definition, settings, formatKey, cancellationToken, ref inspectedRecords);
-        });
+        ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken,
+            (compound, settings) => ReadRootDefinition(compound, formatKey, settings, cancellationToken).Data);
 
     internal static DataTable ReadSavedData(Stream source, byte[]? formatKey,
         LegacyImportLimits? limits = null, CancellationToken cancellationToken = default) =>
         ReadFromCompound(source, limits, "crystal-saved-data", cancellationToken, (compound, settings) => {
-            var input = ReadDefinitionAndCatalog(compound, formatKey, settings, cancellationToken);
-            return ReadIndex(compound, input.Catalog, input.DecodedBytes, formatKey, settings, cancellationToken);
+            var (data, inspected) = ReadRootDefinition(compound, formatKey, settings, cancellationToken);
+            return ReadSnapshot(compound, data, ref inspected, data.Length, formatKey, settings, cancellationToken);
         });
 
     internal static IReadOnlyList<CrystalSubreportInvocation> ReadSubreportLinks(Stream source, byte[] formatKey,
@@ -75,9 +72,7 @@ public static partial class CrystalReport {
     private static TResult ReadSubreports<TResult>(Stream source, byte[] formatKey, LegacyImportLimits? limits,
         CancellationToken cancellationToken, Func<byte[], Func<int, byte[]>, LegacyImportLimits, CancellationToken, TResult> read) =>
         ReadFromCompound(source, limits, "crystal-subreport-links", cancellationToken, (compound, settings) => {
-            int inspectedRecords = 0;
-            using Stream contents = OpenRootStream(compound, "Contents");
-            byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
+            var (definition, inspectedRecords) = ReadRootDefinition(compound, formatKey, settings, cancellationToken);
             int decodedBytes = definition.Length;
             var children = new Dictionary<int, byte[]>();
             return read(definition, subdocument => {
@@ -92,36 +87,55 @@ public static partial class CrystalReport {
     internal static (ReportDocument Definition, DataTable? SavedData) LoadReport(Stream source, byte[]? formatKey,
         bool useSavedData, int defaultPrintMarginTwips, LegacyImportLimits? limits = null,
         CancellationToken cancellationToken = default, bool usePortablePrinterFonts = false,
-        (int Width, int Height)? defaultPaperTwips = null) =>
+        (int Width, int Height)? defaultPaperTwips = null, bool expandOnDemandSubreports = false) =>
         ReadFromCompound(source, limits, "crystal-report-definition", cancellationToken, (compound, settings) => {
-            int inspectedRecords = 0;
-            using Stream contents = OpenRootStream(compound, "Contents");
-            byte[] data = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
+            var (data, inspectedRecords) = ReadRootDefinition(compound, formatKey, settings, cancellationToken);
             var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, data, ref inspectedRecords, formatKey, settings, cancellationToken,
                 allowUnsupportedLayout: !useSavedData);
             var report = CompileReport(compound, data, catalog, decodedBytes, inspectedRecords, formatKey, useSavedData,
-                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips);
+                defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, defaultPaperTwips: defaultPaperTwips,
+                expandOnDemandSubreports: expandOnDemandSubreports);
             return (report.Definition, report.SavedData);
         });
 
     private static (CrystalSavedIndexCatalog? Catalog, int DecodedBytes, ReportException? Diagnostic) ReadSavedCatalog(
         OfficeCompoundFileReader.ReadSession compound, byte[] data, ref int inspectedRecords, byte[]? formatKey,
         LegacyImportLimits settings, CancellationToken cancellationToken, bool allowUnsupportedLayout = false,
-        string prefix = "", int? bytesAlreadyDecoded = null) {
+        string prefix = "", int? bytesAlreadyDecoded = null, CrystalDefinitionBudget? inspection = null) {
         int decodedBytes = bytesAlreadyDecoded ?? data.Length;
-        using Stream? manager = TryOpenDefinitionStream(compound, "DataSourceManager", indexed: true, prefix: prefix);
-        if (manager is null) return (null, decodedBytes, null);
+        var directory = inspection?.SavedDirectories?.TryGetValue(prefix, out var cached) == true
+            ? cached : DecodeSavedCatalog(compound, data, ref inspectedRecords, ref decodedBytes, formatKey, settings,
+                cancellationToken, allowUnsupportedLayout, prefix);
+        if (directory.BlocksLoad) throw directory.Diagnostic!;
+        return (directory.Index, decodedBytes, directory.Diagnostic);
+    }
 
-        byte[] metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords,
-            schema: 0x0701, remainingBytes: settings.ResourceByteBudget() - decodedBytes,
-            location: prefix + "DataSourceManager");
-        decodedBytes += metadata.Length;
+    private static CrystalSavedDirectory DecodeSavedCatalog(OfficeCompoundFileReader.ReadSession compound, byte[] data,
+        ref int inspectedRecords, ref int decodedBytes, byte[]? formatKey, LegacyImportLimits settings,
+        CancellationToken cancellationToken, bool allowUnsupportedLayout, string prefix, CrystalDefinitionReader? reader = null) {
+        string? path = FindDefinitionStreamPath(compound, "DataSourceManager", indexed: true, prefix: prefix);
+        if (path is null) return default;
+        if (reader is not null && !CrystalDefinitionReader.Indexed(path.Substring(prefix.Length), "DataSourceManager "))
+            throw new NotSupportedException("Unrecognized Crystal saved directory name.");
+        using var manager = compound.OpenStream(path);
+        byte[] metadata;
+        int charged = 0;
         try {
-            return (CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken), decodedBytes, null);
+            metadata = CrystalDefinitionPayload.Read(manager, settings, formatKey, cancellationToken, ref inspectedRecords, out charged,
+                schema: 0x0701, remainingBytes: settings.ResourceByteBudget() - decodedBytes,
+                location: prefix + "DataSourceManager");
+        } finally {
+            decodedBytes += charged;
+        }
+        try {
+            var catalog = CrystalSavedIndexCatalog.ReadOptional(data, metadata, settings, cancellationToken,
+                reader?.Declarations, reader is null ? null : reader.UnknownDirectoryPart);
+            return new CrystalSavedDirectory(true, catalog);
         } catch (NotSupportedException exception) when (allowUnsupportedLayout) {
             // Explicit application rows can be bound from Contents when only the saved layout is outside the profile.
             CrystalSavedIndexCatalog.ValidateUnsupportedLayout(data, metadata, settings, cancellationToken);
-            return (null, decodedBytes, new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", prefix + "DataSourceManager", exception.Message, exception));
+            return new CrystalSavedDirectory(true, null,
+                new ReportException("CRYSTAL_SAVED_CATALOG_UNSUPPORTED", prefix + "DataSourceManager", exception.Message, exception));
         }
     }
 
@@ -129,7 +143,9 @@ public static partial class CrystalReport {
         CrystalSavedIndexCatalog? catalog, int decodedBytes, int inspectedRecords, byte[]? formatKey, bool useSavedData, int defaultPrintMarginTwips,
         LegacyImportLimits settings, CancellationToken cancellationToken, bool usePortablePrinterFonts,
         CrystalSubreportInvocation? invocation = null, ReportDataset? childInput = null, bool embeddedPlacement = false,
-        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null) {
+        (int Width, int Height)? defaultPaperTwips = null, CrystalPrintResources.PixelBudget? pixels = null,
+        bool expandOnDemandSubreports = false, Dictionary<int, byte[]>? decodedChildren = null,
+        CrystalDefinitionBudget? inspection = null) {
         string prefix = invocation is null ? string.Empty : ChildStreamPrefix(invocation.Subdocument);
         // A report without saved records cannot be fixed by a key, so the missing data is reported first.
         if (catalog is null && useSavedData) {
@@ -141,35 +157,39 @@ public static partial class CrystalReport {
 
         IReadOnlyList<CrystalSubreportInvocation>? rootInvocations = null;
         ReportLinkedDataPlan? linkedData = null;
-        var childDefinitions = new Dictionary<int, byte[]>();
+        Func<ReportLinkedDataPlan>? expandLinks = null;
+        var childDefinitions = decodedChildren ?? new Dictionary<int, byte[]>();
         Func<IReadOnlyList<CrystalSubreportInvocation>>? loadRootInvocations = invocation is null ? ReadRootInvocations : null;
         IReadOnlyList<CrystalDatabaseField> fields = catalog is null
             ? CrystalDatabaseField.ReadPushedFields(data, settings, cancellationToken, loadRootInvocations)
             : catalog.Fields;
         string? promptPath = FindDefinitionStreamPath(compound, "PromptManager", prefix: prefix);
         using Stream? prompts = promptPath is null ? null : compound.OpenStream(promptPath);
+        var cache = inspection?.Resources(prefix);
+        CrystalReportProperties? properties = cache?.Summary;
+        int propertyBytes = 0;
         var compiled = CrystalReportProgram.Read(data, fields, prompts?.Length, settings, cancellationToken, invocation,
-            loadRootInvocations);
+            loadRootInvocations, ReadProperties);
         if (childInput is not null) {
             var bindings = BindChildInput(data, fields, childInput, settings, cancellationToken);
             compiled = compiled with { Dataset = compiled.Dataset with { Fields = bindings } };
         }
-        // Reapplying a scalar predicate to its saved snapshot is safe only while its
-        // original value is fixed. Optional/range selections still require fresh rows.
-        if (useSavedData && compiled.HasProcedureGroups) {
-            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
-                "Supply application rows and parameters for this procedure report.");
-        }
-        bool capturedSelection = useSavedData && compiled.RecordSelectionUsesParameters && invocation is null
+        // Inspection and saved execution must agree about computations that
+        // need the original input rows. A saved snapshot can omit filtered rows.
+        bool capturedSelection = compiled.RecordSelectionUsesParameters && invocation is null
             && compiled.Parameters.Count == 1 && compiled.Dataset.Execution?.Selection is ReportRecordSelection.NumberAtLeastParameter;
-        if (useSavedData && compiled.RecordSelectionUsesParameters && !capturedSelection) {
-            throw new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
-                "Supply fresh application rows when binding a Crystal record selection parameter.");
-        }
-        if (useSavedData && compiled.Dataset.Execution?.ReadPassNumberCount > 0) {
-            throw new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
-                "Supply fresh application rows in source order for a Crystal read-pass accumulator.");
-        }
+        ReportException? refresh = compiled.HasProcedureGroups
+            ? new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Contents",
+                "Supply application rows and parameters for this procedure report.")
+            : compiled.SelectionRequiresRefresh ? FreshSelectionRequired()
+            : compiled.RecordSelectionUsesParameters && !capturedSelection
+                ? new ReportException("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
+                    "Supply fresh application rows when binding a Crystal record selection parameter.")
+            : compiled.Dataset.Execution?.HasReadPass == true
+                ? new ReportException("CRYSTAL_SAVED_READ_PASS_REFRESH_REQUIRED", "Contents",
+                    "Supply fresh application rows in source order for a Crystal read-pass accumulator.")
+            : null;
+        if (useSavedData && refresh is not null) throw refresh;
         // Display-only prompts can default to a stored pair. Keep caller binding available
         // when there is no such capture. Query inputs take the mandatory validation path.
         bool displayPair = useSavedData && invocation is null && rootInvocations is null
@@ -191,14 +211,23 @@ public static partial class CrystalReport {
         int savedReservation = hasChildren && useSavedData
             ? CrystalSavedIndex.ReserveDecodedBytes(catalog!, decodedBytes, settings.ResourceByteBudget(), cancellationToken) : 0;
         int bytesBeforePrint = decodedBytes + savedReservation;
-        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix, pixels);
+        var resources = new CrystalPrintResources(compound, settings, bytesBeforePrint, cancellationToken, prefix,
+            pixels ?? inspection?.Pixels, properties, cache);
         var savedChildren = new Dictionary<int, DataTable>();
         int childPrintBytes = 0;
         try {
-            if (compiled.LinkedSumField is not null && !embeddedPlacement) {
+            if (compiled.SharedNumber is { Role: SharedNumberRole.Update } && !embeddedPlacement) {
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents", "The shared total requires its parent report.");
             }
-            if (rootInvocations?.FirstOrDefault(item => item.IsOnDemand || (item.Links.Count == 0 && (linkedData is not null
+            if (expandLinks is not null) {
+                try {
+                    linkedData = expandLinks();
+                } catch (ReportException error) when (error.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
+                    throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", error.Location, error.Message, error);
+                }
+            }
+            if (rootInvocations?.FirstOrDefault(item => (item.IsOnDemand && !expandOnDemandSubreports)
+                || (item.Links.Count == 0 && (linkedData is not null
                 || item.Site.Band is not (ReportBandKind.ReportHeader or ReportBandKind.PageHeader or ReportBandKind.ReportFooter)))) is { } unlinked) {
                 string kind = unlinked.IsOnDemand ? "on-demand subreport" : "unlinked subreport";
                 throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", "Contents",
@@ -240,10 +269,19 @@ public static partial class CrystalReport {
                 ? ReadIndex(compound, catalog!, decodedBytes + resources.BytesRead + childPrintBytes, formatKey, settings, cancellationToken, prefix)
                 : null;
             return new CrystalReportCompilation(definition, saved, compiled.RecordSelectionUsesParameters, compiled.CommandUsesParameters,
-                resources.BytesRead + childPrintBytes, compiled.SharedNumber, compiled.LinkedSumField);
+                propertyBytes + resources.BytesRead + childPrintBytes, compiled.SharedNumber, refresh);
         } catch {
             DisposeSavedChildren();
             throw;
+        }
+
+        CrystalReportProperties ReadProperties() {
+            if (properties is not null) return properties;
+            var metadata = new CrystalPrintResources(compound, settings, decodedBytes, cancellationToken, prefix, cache: cache);
+            properties = metadata.ReadProperties();
+            propertyBytes = metadata.BytesRead;
+            decodedBytes += propertyBytes;
+            return properties;
         }
 
         void DisposeSavedChildren() {
@@ -254,14 +292,20 @@ public static partial class CrystalReport {
         IReadOnlyList<CrystalSubreportInvocation> ReadRootInvocations() {
             if (rootInvocations is not null) return rootInvocations;
             try {
-                linkedData = CrystalSubreportReader.ReadRootData(data, id => {
+                var compileLinks = CrystalSubreportReader.ReadRootData(data, id => {
                     if (!childDefinitions.TryGetValue(id, out byte[]? child)) {
                         child = ReadChildDefinition(compound, id, formatKey, settings,
                             ref inspectedRecords, ref decodedBytes, cancellationToken);
                         childDefinitions.Add(id, child);
                     }
                     return child;
-                }, settings, cancellationToken, out var invocations);
+                }, settings, cancellationToken, out var invocations, expandOnDemandSubreports);
+                // Keep mandatory link checks in the data reader. A bad optional
+                // child can block only presentation, even when expansion is on.
+                if (expandOnDemandSubreports && invocations.Any(item => item.IsOnDemand && item.Links.Count != 0))
+                    expandLinks = compileLinks;
+                else
+                    linkedData = compileLinks?.Invoke();
                 rootInvocations = invocations;
                 return invocations;
             } catch (ReportException exception) when (exception.Code != CrystalDefinitionPayload.FormatKeyRequiredCode) {
@@ -271,7 +315,7 @@ public static partial class CrystalReport {
             }
         }
 
-        (ReportDocument Definition, string? SumField) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
+        (ReportDocument Definition, ReportLinkedNumber? Number) CompilePositionedChild(CrystalSubreportInvocation child, ReportDataset? input, ReportSection parentSection) {
             int beforeChild = bytesBeforePrint + resources.BytesRead + childPrintBytes;
             bool childUsesSavedData = input is null && useSavedData;
             try {
@@ -282,7 +326,7 @@ public static partial class CrystalReport {
                 if (input is null) {
                     (childCatalog, childDecodedBytes, _) = ReadSavedCatalog(compound, childDefinition, ref inspectedRecords,
                         formatKey, settings, cancellationToken, allowUnsupportedLayout: !childUsesSavedData,
-                        prefix: ChildStreamPrefix(child.Subdocument), bytesAlreadyDecoded: beforeChild);
+                        prefix: ChildStreamPrefix(child.Subdocument), bytesAlreadyDecoded: beforeChild, inspection: inspection);
                     if (childUsesSavedData && childCatalog is not null) {
                         childSavedBytes = CrystalSavedIndex.ReserveDecodedBytes(childCatalog, childDecodedBytes,
                             settings.ResourceByteBudget(), cancellationToken);
@@ -293,17 +337,20 @@ public static partial class CrystalReport {
                 var result = CompileReport(compound, childDefinition, childCatalog,
                     childDecodedBytes, inspectedRecords, formatKey, childUsesSavedData,
                     defaultPrintMarginTwips, settings, cancellationToken, usePortablePrinterFonts, child, input,
-                    embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels);
+                    embeddedPlacement: true, defaultPaperTwips: childPaper, pixels: resources.Pixels, inspection: inspection);
+                if (input is null) refresh ??= result.RefreshRequired;
                 if (result.SavedData is { } rows) savedChildren.Add(child.Subdocument, rows);
                 childPrintBytes += childDecodedBytes - beforeChild + result.PrintResourceBytes + childSavedBytes;
                 // A child that cannot print blocks the parent's presentation; the parent keeps its tabular compile.
                 if (result.Definition.PrintDiagnostic is { } blocked) throw blocked;
-                if (!string.Equals(compiled.SharedNumber, result.SharedNumber, StringComparison.OrdinalIgnoreCase)
-                    || (compiled.SharedNumber is not null) != (result.LinkedSumField is not null)) {
+                if (compiled.SharedNumber is null && result.SharedNumber is null) return (result.Definition, null);
+                if (compiled.SharedNumber is not { Role: SharedNumberRole.Reset } reset
+                    || result.SharedNumber is not { Role: SharedNumberRole.Update } update
+                    || !string.Equals(reset.Symbol, update.Symbol, StringComparison.OrdinalIgnoreCase)) {
                     throw new ReportException("CRYSTAL_PRINT_UNSUPPORTED", child.Site.ObjectName,
                         "The child and parent must use the same shared number.");
                 }
-                return (result.Definition, result.LinkedSumField);
+                return (result.Definition, new ReportLinkedNumber(reset.Initialize, update.Advance));
             } catch (OfficeDecompressionSizeLimitException exception) {
                 throw OfficeInspectionLimit.Exceeded("crystal-subreport-definition",
                     nameof(settings.MaxResourceBytes), settings.ResourceByteBudget(), exception);
@@ -315,7 +362,11 @@ public static partial class CrystalReport {
     }
 
     private readonly record struct CrystalReportCompilation(ReportDocument Definition, DataTable? SavedData,
-        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, string? SharedNumber, string? LinkedSumField);
+        bool RecordSelectionUsesParameters, bool CommandUsesParameters, int PrintResourceBytes, CrystalSharedNumberExpression? SharedNumber,
+        ReportException? RefreshRequired);
+
+    private static ReportException FreshSelectionRequired() => new("CRYSTAL_SAVED_PARAMETER_REFRESH_REQUIRED", "Record Selection",
+        "Supply fresh application rows when the record selection depends on host values or random samples.");
 
     private static (IReadOnlyList<ReportParameter> Parameters, int Length) ReadCapturedParameters(
         OfficeCompoundFileReader.ReadSession compound, CrystalCompiledDefinition compiled, byte[]? formatKey,
@@ -351,29 +402,15 @@ public static partial class CrystalReport {
         string.Equals(catalog, "DataSourceManager " + (savedRowsId - offset).ToString(CultureInfo.InvariantCulture) + "l",
             StringComparison.OrdinalIgnoreCase);
 
-    private static (byte[] Definition, CrystalSavedIndexCatalog Catalog, int DecodedBytes) ReadDefinitionAndCatalog(
-        OfficeCompoundFileReader.ReadSession compound, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken) {
-        using Stream contents = OpenRootStream(compound, "Contents");
-        int inspectedRecords = 0;
-        byte[] definition = CrystalDefinitionPayload.Read(contents, settings, formatKey, cancellationToken, ref inspectedRecords);
-        var (catalog, decodedBytes, _) = ReadSavedCatalog(compound, definition, ref inspectedRecords, formatKey, settings, cancellationToken);
-        return (definition, catalog ?? throw new ReportException("CRYSTAL_SAVED_DATA_MISSING", "DataSourceManager", "The report has no saved records."),
-            decodedBytes);
-    }
-
     private static DataTable ReadIndex(OfficeCompoundFileReader.ReadSession compound, CrystalSavedIndexCatalog catalog,
-        int decodedBytes, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "") {
+        int decodedBytes, byte[]? formatKey, LegacyImportLimits settings, CancellationToken cancellationToken, string prefix = "",
+        bool countedFieldNames = false) {
         // A separate cache must own its allocation, including when a second directory entry could alias it.
         if (catalog.FormulaCache is not null || catalog.Memo is not null) compound.ValidateAllocation();
-        string indexName = "SavedRecordsStream " + catalog.StreamId.ToString(CultureInfo.InvariantCulture) + "l";
-        using Stream rows = OpenDefinitionStream(compound, indexName, prefix);
-        using Stream? formulas = catalog.FormulaCache is { } cache
-            ? OpenDefinitionStream(compound, "FormulaRecordsStream " + cache.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
-            : null;
-        using Stream? memos = catalog.Memo is { } memo
-            ? OpenDefinitionStream(compound, "MemoValuesStream " + memo.StreamId.ToString(CultureInfo.InvariantCulture) + "l", prefix)
-            : null;
-        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas, memos);
+        using Stream rows = OpenDefinitionStream(compound, catalog.RecordsName, prefix);
+        using Stream? formulas = catalog.FormulasName is string cache ? OpenDefinitionStream(compound, cache, prefix) : null;
+        using Stream? memos = catalog.MemosName is string memo ? OpenDefinitionStream(compound, memo, prefix) : null;
+        return CrystalSavedIndex.Read(rows, catalog, formatKey, settings, decodedBytes, cancellationToken, formulas, memos, countedFieldNames);
     }
 
     private static TResult ReadFromCompound<TResult>(Stream source, LegacyImportLimits? limits, string resource,

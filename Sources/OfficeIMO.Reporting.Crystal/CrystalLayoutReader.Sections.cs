@@ -40,6 +40,23 @@ internal sealed partial class CrystalLayoutReader {
                 RestartPageNumberAfter: false, SuppressesIfBlank: false };
     }
 
+    private void ReadDetailArea(CrystalRecordReader records, bool hasExplicitPage) {
+        records.Fork().ReadRecord(out ushort tag, out _);
+        // The same direct links occur in data-only reports. They do not
+        // supply a print layout without the authored page and its margins.
+        if (!hasExplicitPage || tag != 0x00ff) {
+            ReadAreaPair(records, 0x0087, 0x0095, 0x0095, areaKind: 4, emptyFooter: true);
+            return;
+        }
+
+        // A direct area has no section directory. The validated link spans
+        // supply the count and must match the one child in each section.
+        int children = _positionedSubreports?.InvocationsByOffset.Count ?? 0;
+        Require(children > 0, "Missing direct detail links");
+        ReadArea(records, 0x0095, children);
+        Require(records.ReadRecord(0x0087, Schema).Remaining == 0, "Detail area end");
+    }
+
     private void ReadAreaPair(CrystalRecordReader records, ushort pairEnd, ushort header, ushort footer, int areaKind,
         bool emptyFooter = false, bool grouped = false) {
         var code = records.ReadRecord(0x009b, Schema);
@@ -61,12 +78,15 @@ internal sealed partial class CrystalLayoutReader {
         Require(records.ReadRecord(pairEnd, Schema).Remaining == 0, "Area end record");
     }
 
-    private void ReadArea(CrystalRecordReader records, ushort? bandType) {
-        var area = records.ReadRecord(0x008a, Schema);
-        area.Skip(4);
-        int sectionCount = area.ReadUInt16();
-        Require(bandType.HasValue || sectionCount == 0, "Detail footer");
-        records.ReadRecord(0x009c, Schema);
+    private void ReadArea(CrystalRecordReader records, ushort? bandType, int directChildren = 0) {
+        int sectionCount = directChildren;
+        if (directChildren == 0) {
+            var area = records.ReadRecord(0x008a, Schema);
+            (sectionCount, bool known) = CrystalSectionProperties.ReadArea(area, _limits.MaxTextCharacters, ref _remainingCharacters);
+            Require(known, "Area flags");
+            Require(bandType.HasValue || sectionCount == 0, "Detail footer");
+            Require(CrystalSectionProperties.IsFormatBoundary(records.ReadRecord(0x009c, Schema), section: false), "Area format boundary");
+        }
         var areaFormat = ReadSectionFormat(records, sectionCount != 0, bandType, areaLevel: true);
         Require(!areaFormat.PrintAtPageBottom || sectionCount == 1, "Bottom-aligned multi-section report footer");
         Require(bandType != 0x0095 || sectionCount <= 1 || !areaFormat.KeepTogether,
@@ -79,14 +99,23 @@ internal sealed partial class CrystalLayoutReader {
             for (int i = 0; i < sectionCount; i++) {
                 var band = records.ReadRecord(tag, Schema);
                 var section = band.ReadRecord(0x008c, Schema);
-                double height = Points(section.ReadInt32());
-                section.Skip(2);
-                int count = section.ReadUInt16();
+                var (twips, count, name, recognized) = CrystalSectionProperties.ReadHeader(section,
+                    _limits.MaxTextCharacters, ref _remainingCharacters);
+                Require(recognized, "Section flags or name");
+                double height = Points(twips);
                 bool emptyFurniture = height == 0 && count == 0 && tag is 0x008d or 0x008f or 0x0091 or 0x0093;
                 bool emptyDetail = height == 0 && count == 0 && tag == 0x0095;
                 Require((height > 0 || emptyFurniture || emptyDetail) && band.Remaining == 0, "Invalid band height");
-                records.ReadRecord(0x009d, Schema);
+                if (directChildren == 0) {
+                    Require(CrystalSectionProperties.IsFormatBoundary(records.ReadRecord(0x009d, Schema), section: true),
+                        "Section format boundary");
+                }
                 var sectionFormat = ReadSectionFormat(records, true, tag, areaLevel: false);
+                if (directChildren != 0) {
+                    Require(name.Length != 0 && count == 1 && sectionFormat.Suppression is not null
+                        && _positionedSubreports!.InvocationsByOffset.TryGetValue(records.Position, out var invocation)
+                        && invocation.Site.Band == ReportBandKind.Detail && invocation.Links.Count != 0, "Direct detail placement");
+                }
                 if (areaFormat.PrintAtPageBottom) sectionFormat = sectionFormat with { PrintAtPageBottom = true };
                 Require(!sectionFormat.PrintAtPageBottom || height > 0, "Bottom-aligned report footer height");
                 Require(!sectionFormat.SuppressIfBlank || count > 0 || tag == 0x0097, "Blank suppression on an empty band");
@@ -155,7 +184,7 @@ internal sealed partial class CrystalLayoutReader {
                 });
             }
         }
-        records.ReadRecord(0x008b, Schema);
+        if (directChildren == 0) Require(records.ReadRecord(0x008b, Schema).Remaining == 0, "Area end record");
     }
 
     private void ReadSuppressedObject(CrystalRecordReader records, ushort bandType, int bandIndex) {
@@ -175,10 +204,10 @@ internal sealed partial class CrystalLayoutReader {
         // Hidden text can contain direct or embedded assignments. Its print-time
         // side effects are outside the single shared-number placement profile.
         Require(!_sharedNumber || startTag is not (0x009f or 0x00a5), "Hidden shared number fields");
-        if (_printCounterOrdinal is int counter && startTag == 0x009f) {
+        if (_orderedFields.Count > 0 && startTag == 0x009f) {
             source.ReadRecord(0x009e, Schema);
             _printCounterInSuppressedObjects |= !source.TryReadFieldObjectReference(_limits.MaxTextCharacters,
-                ref _remainingCharacters, out var reference, out _) || (reference.Pool == 1 && reference.Index == counter);
+                ref _remainingCharacters, out var reference, out _) || (reference.Pool == 1 && _orderedFields.Contains(reference.Index));
         }
         int endTag = startTag + 1;
         while (records.Remaining != 0) {
@@ -189,9 +218,9 @@ internal sealed partial class CrystalLayoutReader {
                 Require(record.Remaining == 0, "Suppressed object end record");
                 return;
             }
-            if (_printCounterOrdinal is int embeddedCounter && tag == 0x00c4) {
+            if (_orderedFields.Count > 0 && tag == 0x00c4) {
                 _printCounterInSuppressedObjects |= !record.TryReadEmbeddedFieldMetadata(out int pool, out int index)
-                    || (pool == 1 && index == embeddedCounter);
+                    || (pool == 1 && _orderedFields.Contains(index));
             }
             Require(tag is 0x0008 or 0x0009 or 0x00bd or 0x00be or 0x00bf or >= 0x00c0 and <= 0x00c5
                 or 0x00ea or 0x00eb or 0x00ed or 0x00ef or 0x00f1 or 0x00f3 or 0x00f5 or 0x00f7 or 0x00f9
@@ -221,16 +250,8 @@ internal sealed partial class CrystalLayoutReader {
     private SectionFormat ReadSectionFormat(CrystalRecordReader records, bool populated, ushort? band, bool areaLevel) {
         var wrapper = records.ReadRecord(0x00ff, Schema);
         var format = wrapper.ReadRecord(0x00fe, Schema);
-        int areaKind = format.ReadNarrow();
-        int headerFlag = format.ReadUInt16();
-        int sectionFlag = format.ReadUInt16();
-        int visible = format.ReadUInt16();
-        int show = format.ReadUInt16();
-        int before = format.ReadUInt16();
-        int after = format.ReadUInt16();
-        int keepTogether = format.ReadUInt16();
-        int suppressBlank = format.ReadUInt16();
-        int reset = format.ReadUInt16();
+        var (areaKind, headerFlag, sectionFlag, visible, show, before, after, keepTogether, suppressBlank, reset,
+            atBottom, underlay, backgroundRgb) = CrystalSectionProperties.Read(format);
         bool groupHeader = band == 0x0097;
         bool group = groupHeader || band == 0x0099;
         bool hiddenGroupFooterArea = band == 0x0099 && areaLevel && visible == 1 && show == 0;
@@ -251,40 +272,24 @@ internal sealed partial class CrystalLayoutReader {
         bool supportsSuppressBlank = !areaLevel && band is 0x0091 or 0x0095 or 0x0097;
         Require((suppressBlank == 0 || (supportsSuppressBlank && suppressBlank == 1))
             && (reset == 0 || ((groupAreaBreak || groupSectionBreak) && reset == 1)), "Suppress-blank or reset-page band");
-        int atBottom = format.ReadUInt16();
-        int underlay = format.ReadUInt16();
         bool bottomAlignedReportFooter = atBottom == 1 && !_subreport && band == 0x008f && areaKind == 2 && headerFlag == 0
             && (areaLevel ? _isVersionFourteen && sectionFlag == 0 && keepTogether == 0 && visible == 1 && show == 1
                 : sectionFlag == 1 && keepTogether == 1);
-        bool underlayReportHeader = underlay == 1 && !areaLevel && _embeddedBand is null && band == 0x008d
-            && areaKind == 2 && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
+        bool headerUnderlay = underlay == 1 && !areaLevel && _embeddedBand is null
+            && ((band == 0x008d && areaKind == 2) || (!_subreport && band == 0x0091 && areaKind == 1 && suppressBlank == 0))
+            && headerFlag == 1 && sectionFlag == 1 && visible == 1 && show == 1 && keepTogether == 1;
         Require((atBottom == 0 || (areaLevel && band == 0x0093 && atBottom == 1) || bottomAlignedReportFooter)
-            && (underlay == 0 || underlayReportHeader), "Conditional band layout");
-        int backgroundRgb = format.ReadSignedInt32();
+            && (underlay == 0 || headerUnderlay), "Conditional band layout");
         Require(backgroundRgb == -1 || (!areaLevel && backgroundRgb is >= 0 and <= 0xffffff), "Band background color");
         bool legacyFormat = group ? _compactGroupBands : (_isVersionTen || _isVersionEleven) && format.Remaining == 19;
-        if (legacyFormat) {
-            // The older record ends before the per-page limit and has twelve conditional slots.
-            Require(format.Consume([0, 1, 0, 0, 0, 0, 0, 0]) && ReadString(format).Length == 0
-                && format.Matches([0, 0, 0, 0, 0, 0]), "Legacy band properties");
-        } else if (group) {
-            Require(format.Matches([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
-                "Extended group band properties");
-        } else {
-            format.Skip(8);
-            Require(ReadString(format).Length == 0, "Band styling");
-            format.Skip(7);
-            Require(format.ReadInt32() == 0, "Per-page record limit");
-        }
+        Require(CrystalSectionProperties.MatchesStyle(format, legacyFormat, requireExtended: group),
+            legacyFormat ? "Legacy band properties" : group ? "Extended group band properties" : "Band styling or per-page record limit");
         CrystalPrintCondition? visibility = null;
         CrystalPrintCondition? background = null;
         if (groupAreaBreak) {
             ReadUnsetReferences(wrapper, 2);
-            var reference = ReadFieldReference(wrapper);
-            Require(reference.Pool == 1 && _printConditions.TryGetValue(reference.Index, out var condition)
-                && reference.Name == "@" + condition.Name && condition.Property == CrystalPrintProperty.NewPageBefore
-                && condition.Source.Trim().Equals("Not OnFirstRecord", StringComparison.OrdinalIgnoreCase),
-                "Conditional group page break");
+            _groupBreakCondition = ReadPrintProperty(wrapper, CrystalPrintProperty.NewPageBefore)?.Formula
+                ?? throw Unsupported("Conditional group page break requires a formula.");
             _betweenGroups = reset == 1 ? ReportPageBreak.BeforeBandAndRestartNumbering : ReportPageBreak.BeforeBand;
             ReadUnsetReferences(wrapper, legacyFormat ? 9 : 11);
         } else if (legacyFormat) {
@@ -299,6 +304,11 @@ internal sealed partial class CrystalLayoutReader {
             ReadUnsetReferences(wrapper, 14);
         } else {
             visibility = ReadPrintProperty(wrapper, CrystalPrintProperty.SectionVisibility);
+            if (visibility?.UsesRepeatedHeader == true) {
+                Require(groupHeader && _groupPagination.Count != 0 && _groupPagination[_groupPagination.Count - 1].RepeatHeader,
+                    "Repeated-header visibility outside a repeating group header");
+                _hasContinuationFormula = true;
+            }
             Require(visibility?.UsesFooterCount != true || (band == 0x0099 && !areaLevel), "Group count outside a group footer section");
             Require(visibility?.UsesGroupName != true || band is 0x0097 or 0x0099, "Group name outside a group section");
             ReadUnsetReferences(wrapper, 8);
@@ -320,14 +330,14 @@ internal sealed partial class CrystalLayoutReader {
         if (background is { UsesPrintCounter: true }) {
             // The color reads the same formula as the one visible detail counter.
             // Its value is the selected row ordinal, including after remeasurement.
-            Require(!_usesPrintCounterColor && !areaLevel && band == 0x0095 && !suppressed && visibility is null
-                && background.References[0].Index == _printCounterOrdinal, "Print-time background counter placement");
-            _usesPrintCounterColor = true;
+            Require(_printColorOrdinal is null && !areaLevel && band == 0x0095 && !suppressed && visibility is null
+                && _orderedFields.Contains(background.References[0].Index), "Print-time background counter placement");
+            _printColorOrdinal = background.References[0].Index;
         }
         return new SectionFormat(suppressed, suppressBlank == 1, keepTogether != 0, visibility?.Formula,
             groupSectionBreak || reportFooterBreak ? ReportPageBreak.BeforeBand : ReportPageBreak.None,
             groupSectionBreak && reset == 1,
-            bottomAlignedReportFooter, underlayReportHeader,
+            bottomAlignedReportFooter, headerUnderlay,
             backgroundRgb == -1 ? null : ToRgb(backgroundRgb), background?.Formula);
     }
 }

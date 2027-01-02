@@ -37,6 +37,44 @@ public sealed partial class CrystalReportProgramTests {
         Assert.Throws<ReportException>(() => Compile([.. input, .. running], promptLength: 16));
     }
 
+    [Theory]
+    [InlineData(0, "2.00", "6.00")]
+    [InlineData(1, "1.00", "2.00")]
+    [InlineData(3, "4.24", "3.46")]
+    [InlineData(5, "-2.00", "-2.00")]
+    [InlineData(6, "2.00", "3.00")]
+    [InlineData(9, "2.00", "2.00")]
+    public void RunningTotalsUseSelectedKeyChangesAcrossPages(int operation, string afterChange, string final) {
+        var running = Record(0x0080, Record(0x007e, Record(0x0071, Name("Activity"), [6, 0, 8, 0, 0, 0, 1, 0, 0, 0, 0, 8]),
+            [(byte)operation, 0, 0, 0], Reference("Items.Code", 0, 0), Reference(string.Empty, 0, 0xffff), new byte[4]),
+            Word(1), Reference("Items.Batch", 0, 2), Word(0));
+        var input = DeclarativeDefinition(codeType: operation == 9 ? CrystalSavedFieldType.Int32 : CrystalSavedFieldType.Number,
+            extraFields: Field("Batch", CrystalSavedFieldType.Int32),
+            recordSelection: Formula("Record Selection", 1, "{Items.Label} = \"Yes\"", dependency: Reference("Items.Label", 0, 1),
+                flags: [0, 0, 1, .. new byte[7], 1, .. new byte[8]]));
+        byte[] number = Record(0x00f8, Word(0), [1], Word(0), Word(1), Word(2), [9, 0], Word(0),
+            [0], Name(","), Name("."), Name(string.Empty), Word(0), new byte[4], Name("<Default Format>"));
+        using var native = BlankSectionReport([.. Record(0x0064, Word(14), new byte[3]), .. input, .. running,
+            .. RecordScopedPageLayout(includePageHeader: false, includeReportFooter: false,
+                detailObject: StandaloneGroupName("#Activity", 9, 0, number), pageHeight: 1900)]);
+        var report = CrystalReport.Load(native);
+        using var rows = report.CreateDataTable("Records");
+        rows.Rows.Add(-2, "Yes", 1);
+        rows.Rows.Add(500, "No", 2);
+        rows.Rows.Add(100, "Yes", 1);
+        rows.Rows.Add(4, "Yes", 2);
+        rows.Rows.Add(4, "Yes", 1);
+        var data = new ReportData { Culture = CultureInfo.InvariantCulture, Tables = { ["Records"] = rows } };
+        data.Parameters.Set("LanguageCode", 11d);
+        var prepared = report.Compile(ReportOutputs.Pdf).Prepare(data);
+        string first = operation switch { 3 => "", 6 or 9 => "1.00", _ => "-2.00" };
+        foreach (var result in new[] { prepared.Run(), prepared.Run() }) {
+            Assert.Equal(2, result.PageCount);
+            Assert.Equal(new[] { first, first, afterChange, final },
+                result.Pages.SelectMany(page => page.Items).OfType<PlacedReportText>().Select(text => text.Value));
+        }
+    }
+
     [Fact]
     public void RunningTotalsCanSupplyTheOnlyQualifiedNamesForTheirInputs() {
         var declarations = DeclarativeDefinition(extraFields: [
