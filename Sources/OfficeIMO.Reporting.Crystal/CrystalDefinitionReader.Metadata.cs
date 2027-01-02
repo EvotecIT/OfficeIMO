@@ -49,7 +49,7 @@ internal sealed partial class CrystalDefinitionReader {
                 return record.Remaining is 0 or 8;
             case 0x0142: // Where a subreport was imported from, and when.
                 budget.Text(record, literal: true);
-                return record.Remaining == 18;
+                return record.Remaining == 17;
             case 0x015f: // Positions in the designer's table diagram.
                 return true;
             case 0x017b or 0x0179: // Producer history.

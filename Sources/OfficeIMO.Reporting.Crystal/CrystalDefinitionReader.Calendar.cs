@@ -3,7 +3,8 @@ using CalendarField = OfficeIMO.Reporting.Crystal.CrystalLayoutReader.CalendarFi
 namespace OfficeIMO.Reporting.Crystal;
 
 internal sealed partial class CrystalDefinitionReader {
-    private readonly Dictionary<int, CrystalFormula> _calendarFormulas = [];
+    private readonly Dictionary<int, CrystalFormula> _fieldFormulas = [];
+    private readonly Dictionary<int, CrystalTotal> _totalTypes = [];
     private readonly List<FieldStyle> _fieldStyles = [];
     private FieldStyle? _fieldStyle;
 
@@ -17,6 +18,7 @@ internal sealed partial class CrystalDefinitionReader {
         internal CalendarField Special => Binding is { } binding && Name is not null
             ? CrystalLayoutReader.GetCalendarField((Name, binding.Pool, binding.Index)) : CalendarField.None;
         internal int? Defaults;
+        internal (string Format, string? Culture)? Currency;
         internal bool Ended;
         internal readonly int Offset = offset;
         internal int? Invalid;
@@ -41,8 +43,7 @@ internal sealed partial class CrystalDefinitionReader {
                 case 0x00f7: Clock = (position, frame); break;
                 case 0x00f5: Combined = (position, frame); break;
                 default:
-                    if ((tag is 0x00f9 or 0x00fb) && frame.Remaining != 0 ||
-                        (tag is 0x00ed or 0x00f1) && frame.Remaining == 0) Invalid ??= position;
+                    if (tag is 0x00ed or 0x00f1 && frame.Remaining == 0) Invalid ??= position;
                     return false;
             }
             HasCalendar |= frame.Remaining != 0;
@@ -50,7 +51,7 @@ internal sealed partial class CrystalDefinitionReader {
         }
     }
 
-    private void ReadCalendarStyles(bool calendarWeek) {
+    private void ReadFieldStyles(bool calendarWeek) {
         var calendar = new CrystalLayoutReader.CalendarReader(_major == 14, value => budget.Text(value));
         foreach (var style in _fieldStyles) {
             token.ThrowIfCancellationRequested();
@@ -59,15 +60,27 @@ internal sealed partial class CrystalDefinitionReader {
             CrystalSavedFieldType? type = style.Binding switch {
                 (0, int index) when !_missingField && (uint)index < (uint)_fields.Count &&
                     style.Name is { } name && _fields[index].MatchesQualifiedName(name) => _fields[index].Type,
-                (1, int index) when _calendarFormulas.TryGetValue(index, out var formula)
+                (1, int index) when _fieldFormulas.TryGetValue(index, out var formula)
                     && CrystalRecordReader.MatchesName(style.Name, "@", formula.Name) => formula.ResultType,
                 (3, _) when special is CalendarField.PrintDate or CalendarField.ModificationDate => CrystalSavedFieldType.DateTime,
                 (3, _) when special == CalendarField.DataDate => CrystalSavedFieldType.Date,
                 (3, _) when special == CalendarField.DataTime => CrystalSavedFieldType.DateTime,
-                _ => null
+                (3, _) => CrystalSavedFieldType.Int32,
+                _ => ResolveType(style)
             };
+            // Each field stores every kind of format. Keep the one that its type uses.
+            if (style.Run is null && type is { } known) {
+                if (known is CrystalSavedFieldType.Currency && style.Currency is { } currency) {
+                    (style.Item.NumberFormat, style.Item.NumberCulture) = currency;
+                    style.Item.SuppressZero = null;
+                } else if (known is CrystalSavedFieldType.String or CrystalSavedFieldType.Memo or CrystalSavedFieldType.Boolean
+                    or CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime) {
+                    style.Item.NumberFormat = style.Item.NumberCulture = null;
+                    style.Item.SuppressZero = null;
+                }
+            }
             if (type is not (CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)) {
-                if (style.HasCalendar) Unknown(style.Offset);
+                if (style.HasCalendar && type is null) Unknown(style.Offset);
                 continue;
             }
             bool embedded = style.Run is not null;
@@ -106,5 +119,25 @@ internal sealed partial class CrystalDefinitionReader {
             }
         }
         _fieldStyles.Clear();
+    }
+
+    private CrystalSavedFieldType? ResolveType(FieldStyle style) {
+        if (style.Name is not { } name) return null;
+        switch (style.Binding) {
+            case (2, int ordinal) when _totalTypes.TryGetValue(ordinal, out var total):
+                if (total.AsPercentage || total.Operation is "Count" or "DistinctCount") return CrystalSavedFieldType.Number;
+                return total.Binding is (0, int input) && !_missingField && (uint)input < (uint)_fields.Count
+                    && _fields[input].MatchesQualifiedName(total.Field) ? _fields[input].Type
+                    : total.Operation is "Sum" or "Average" ? CrystalSavedFieldType.Number : null;
+            case (5, _):
+                var parameter = _parameters.FirstOrDefault(item => CrystalRecordReader.MatchesName(name, "?", item.Name));
+                return parameter is null ? null : parameter.ValueType == typeof(bool) ? CrystalSavedFieldType.Boolean
+                    : parameter.ValueType == typeof(double) ? CrystalSavedFieldType.Number
+                    : parameter.ValueType == typeof(string) ? CrystalSavedFieldType.String : null;
+            case (4, _):
+                return CrystalSavedFieldType.String;
+            default:
+                return null;
+        }
     }
 }

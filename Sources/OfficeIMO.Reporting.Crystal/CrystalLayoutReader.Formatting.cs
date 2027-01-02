@@ -258,17 +258,20 @@ internal sealed partial class CrystalLayoutReader {
         Require(format.ReadUInt16() == 0, "One currency symbol on each page");
         int position = format.ReadNarrow();
         // Dollars precede the amount inside the brackets. Most European locales write the symbol last, after a leading minus.
+        bool plain = placement == 0 && negative == 1 && position == 0;
         bool trailing = position == 3 && negative == 1 && placement is 1 or 2;
-        Require(trailing || negative == 3 && placement == 2 && position is 0 or 1, "Unqualified currency formatting");
+        Require(plain || trailing || negative == 3 && placement == 2 && position is 0 or 1, "Unqualified currency formatting");
         string group = readString(format);
         string point = readString(format);
         string symbol = readString(format);
-        bool decimalComma = trailing && group == "." && point == ",";
-        Require((decimalComma || group == "," && point == ".") && (trailing
-            ? symbol.Length is > 0 and <= 8 && symbol.IndexOf('\'') < 0 : symbol == "$"), "Unqualified currency separators or symbol");
+        bool decimalComma = (plain || trailing) && group == "." && point == ",";
+        Require((decimalComma || group == "," && point == ".") && (plain || trailing
+            ? (plain || symbol.Length > 0) && symbol.Length <= 8 && symbol.IndexOf('\'') < 0 : symbol == "$"), "Unqualified currency separators or symbol");
         Require(format.ReadUInt16() == 0 && format.ReadUInt16() == 0 && format.ReadUInt16() == 0
             && readString(format) == "<Default Format>", "Unqualified currency signs or zero value");
         Require(HasDefaultNumericOptions(format, allowEmpty: true), "Additional currency formatting");
+        // The stored symbol stays unused when the field is set to show none.
+        if (plain) return ("#,##0.00;-#,##0.00", CultureInfo.GetCultureInfo(decimalComma ? "de-DE" : "en-US"));
         return trailing ? ($"#,##0.00'{symbol}';-#,##0.00'{symbol}'", CultureInfo.GetCultureInfo(decimalComma ? "de-DE" : "en-US"))
             : ("$#,##0.00;($#,##0.00)", null);
     }

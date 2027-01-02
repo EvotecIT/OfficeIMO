@@ -52,7 +52,7 @@ internal sealed partial class CrystalLayoutReader {
         bool reportDates = false;
         if (tag == 0x00a5) {
             conditions = BindTextConditions(visibility, null, null, bandType);
-            int heading = ReadTextHeader(source);
+            var (heading, paragraphs) = ReadTextHeader(source);
             var (paragraphAlignment, runCount) = ReadParagraph(records.ReadRecord(0x00c0, Schema));
             Require(visibility.FixedFooterParagraph ? paragraphAlignment == 4 : paragraphAlignment is 1 or 2 or 3,
                 "Styled text paragraph");
@@ -95,6 +95,20 @@ internal sealed partial class CrystalLayoutReader {
                 }
             }
             records.ReadRecord(0x00c1, Schema);
+            if (paragraphs > 1) {
+                Require(heading == 0 && runCount == 1 && runTag == 0x00c2 && !repositorySnapshot && !visibility.FixedFooterParagraph,
+                    "Several paragraphs with fields or mixed styling");
+                var lines = new System.Text.StringBuilder(expressions[0].Source);
+                for (int i = 1; i < paragraphs; i++) {
+                    _token.ThrowIfCancellationRequested();
+                    var next = ReadParagraph(records.ReadRecord(0x00c0, Schema));
+                    Require(next == (paragraphAlignment, 1), "Several paragraphs with different alignment");
+                    lines.Append('\n').Append(ReadLiteralRun(records, out var nextFont).Source);
+                    Require(nextFont == font, "Several paragraphs with different fonts");
+                    records.ReadRecord(0x00c1, Schema);
+                }
+                expressions[0] = new CrystalStaticExpression(lines.ToString());
+            }
             if (heading == 1) {
                 var headingTarget = records.ReadRecord(0x0166, Schema);
                 Require(ReadString(headingTarget).Length != 0 && headingTarget.Remaining == 0, "Field heading reference");
@@ -234,13 +248,14 @@ internal sealed partial class CrystalLayoutReader {
         return new ReportTextConditions(suppress?.Formula, color?.Formula, visibility.Suppressed);
     }
 
-    internal static int ReadTextHeader(CrystalRecordReader source) {
+    internal static (int Heading, int Paragraphs) ReadTextHeader(CrystalRecordReader source) {
         Require(source.Consume(new byte[8]), "Text object prefix");
-        Require(source.ReadUInt16() == 1, "Multiple text paragraphs");
+        int paragraphs = source.ReadUInt16();
+        Require(paragraphs > 0, "Empty text object");
         Require(source.ReadInt32() == 0, "Text object options");
         int heading = source.ReadUInt16();
         Require(heading is 0 or 1 && source.Remaining == 0, "Text heading options");
-        return heading;
+        return (heading, paragraphs);
     }
 
     internal static (int Alignment, int Runs) ReadParagraph(CrystalRecordReader paragraph) {
@@ -538,6 +553,11 @@ internal sealed partial class CrystalLayoutReader {
     }
 
     private static readonly byte[] AnchoredObjectFormatTail = [0, 0, 0, 0, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0];
+
+    // Text and field objects end with the options of a picture, which do not apply to them.
+    internal static bool HasPlainObjectTail(CrystalRecordReader format) =>
+        format.Remaining == FitToBoxObjectFormatTail.Length ? format.Matches(FitToBoxObjectFormatTail)
+            : format.Consume(AnchoredObjectFormatTail) && (format.Remaining == 0 || format.Matches([0, 0]));
 
     private (double Width, double Height) ReadDrawingSize(CrystalRecordReader geometry, bool allowLegacyShortGeometry) =>
         ReadDrawingSize(geometry, allowLegacyShortGeometry, out _);

@@ -104,7 +104,6 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
         CheckConditionReferences();
         if (_variableCount is not null) Unknown(_variableOffset);
         bool calendarWeek = BindGroupNames();
-        ReadCalendarStyles(calendarWeek);
         AttachMeasures();
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var links = placement is { Links.Count: > 0 } ? placement.Links.ToDictionary(link => link.ParameterIdentifier) : null;
@@ -123,6 +122,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 Note("CRYSTAL_PARAMETER_UNSUPPORTED", At(offset), "A parameter declaration could not be fully read.");
             }
         }
+        ReadFieldStyles(calendarWeek);
     }
 
     private void ReadDeclaration(CrystalRecordReader record, ushort tag, ushort schema, int offset, CrystalRecordReader records) {
@@ -205,8 +205,8 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 if (CrystalReportProgram.ReadSourceFormula(record, budget.Limits, ref budget.Characters, ref budget.Items,
                     out bool sourceComplete) is { } formula) {
                     _formulas.Add(formula);
-                    if (formula.Kind == 0 && formula.ResultType is CrystalSavedFieldType.Date or CrystalSavedFieldType.DateTime)
-                        _calendarFormulas.Add(formulaIndex, formula);
+                    if (formula.Kind == 0)
+                        _fieldFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 5) _orderFormulas.Add(formulaIndex, formula);
                     if (formula.Kind == 6) _propertyFormulas.Add(formulaIndex, formula);
                     if (formula.Syntax == "Unknown" || formula.Purpose == "Unknown") sourceComplete = false;
@@ -230,6 +230,7 @@ internal sealed partial class CrystalDefinitionReader(CrystalDefinitionBudget bu
                 int ordinal = tag == 0x007f ? _summaryCount++ : -1;
                 var total = CrystalReportProgram.ReadSourceTotal(record, tag == 0x0080, budget.Limits, ref budget.Characters, _major,
                     out var matrix, out bool understood);
+                if (ordinal >= 0) _totalTypes.Add(ordinal, total);
                 if (!understood) Unknown(offset);
                 else if (total.Change is { } trigger) _fieldBindings.Add((offset, trigger));
                 if (matrix is int id) {

@@ -65,8 +65,17 @@ internal class CrystalDatabaseField {
         var type = (CrystalSavedFieldType)field.ReadNarrow();
         bool hasStorage = field.Remaining != 0;
         var (width, requiresBoundary) = type == CrystalSavedFieldType.String ? ReadStringStorage(field) : (0, false);
-        complete = record.Remaining == 0 && declaration.Remaining == 0 && (!hasStorage || width > 0);
+        bool known = !hasStorage || width > 0 || type != CrystalSavedFieldType.String && HasScalarStorage(field);
+        // The designer numbers each field. The number is not used by the data or the layout.
+        if (record.Remaining == 10) record.Skip(sizeof(int));
+        complete = known && declaration.Remaining == 0 && record.Matches(new byte[record.Remaining == 6 ? 6 : 0]);
         return new CrystalDatabaseField(name, type, width, requiresBoundary);
+    }
+
+    private static bool HasScalarStorage(CrystalRecordReader field) {
+        if (field.Remaining != 11) return false;
+        int width = field.ReadUInt16();
+        return field.Consume([0, 0, 0, 1, 0, 0, 0]) && field.ReadUInt16() == (width == 255 ? 65534 : width);
     }
 
     private static (int Width, bool RequiresBoundary) ReadStringStorage(CrystalRecordReader field) {
